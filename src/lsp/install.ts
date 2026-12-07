@@ -136,7 +136,8 @@ export async function ensureExecutable(
 
     serverPath = findExecutable(command);
   } catch (err) {
-    window.showErrorMessage(err);
+    const message = err instanceof Error ? err.message : String(err);
+    void window.showErrorMessage(message);
     return null;
   }
 
