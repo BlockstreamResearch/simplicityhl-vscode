@@ -40,10 +40,13 @@ void test("PATH results are validated and returned as one absolute path", async 
     await fs.promises.chmod(executable, 0o755);
     const relative = path.relative(process.cwd(), executable);
 
-    assert.equal(findExecutable("simc", {
-      environment: { PATH: path.dirname(relative) },
-      platform: process.platform,
-    }), executable);
+    assert.equal(
+      findExecutable("simc", {
+        environment: { PATH: path.dirname(relative) },
+        platform: process.platform,
+      }),
+      executable,
+    );
   } finally {
     await fs.promises.rm(directory, { recursive: true, force: true });
   }

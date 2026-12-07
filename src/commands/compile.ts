@@ -14,12 +14,14 @@ import {
 
 function showCompilationFailed(): void {
   vscode.window.showErrorMessage(
-    "Compilation failed. See the SimplicityHL Compiler output for details."
+    "Compilation failed. See the SimplicityHL Compiler output for details.",
   );
 }
 
 // Validates that the active editor contains a SimplicityHL file
-async function getSimplicityHLDocument(): Promise<vscode.TextDocument | undefined> {
+async function getSimplicityHLDocument(): Promise<
+  vscode.TextDocument | undefined
+> {
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
     vscode.window.showWarningMessage("No active file to compile");
@@ -28,7 +30,9 @@ async function getSimplicityHLDocument(): Promise<vscode.TextDocument | undefine
 
   const document = editor.document;
   if (document.languageId !== LANGUAGE_IDS.source) {
-    vscode.window.showWarningMessage("Current file is not a SimplicityHL file (.simf)");
+    vscode.window.showWarningMessage(
+      "Current file is not a SimplicityHL file (.simf)",
+    );
     return undefined;
   }
 
@@ -75,7 +79,7 @@ export function registerCompileCommands(
         const action = await vscode.window.showInformationMessage(
           "SimplicityHL compiled successfully!",
           "Copy Program",
-          "Dismiss"
+          "Dismiss",
         );
 
         if (action === "Copy Program" && result.program) {
@@ -85,7 +89,7 @@ export function registerCompileCommands(
       } else {
         showCompilationFailed();
       }
-    }
+    },
   );
 
   const compileDebugCommand = vscode.commands.registerCommand(
@@ -99,7 +103,7 @@ export function registerCompileCommands(
       } else {
         showCompilationFailed();
       }
-    }
+    },
   );
 
   const compileWithWitnessCommand = vscode.commands.registerCommand(
@@ -144,7 +148,7 @@ export function registerCompileCommands(
           "Program satisfied with witness!",
           "Copy Program",
           "Copy Witness",
-          "Dismiss"
+          "Dismiss",
         );
 
         if (action === "Copy Program" && result.program) {
@@ -157,7 +161,7 @@ export function registerCompileCommands(
       } else {
         showCompilationFailed();
       }
-    }
+    },
   );
 
   const compileJsonCommand = vscode.commands.registerCommand(
@@ -174,7 +178,7 @@ export function registerCompileCommands(
             witness: result.witness ?? null,
           },
           null,
-          2
+          2,
         );
         const doc = await vscode.workspace.openTextDocument({
           content: jsonOutput,
@@ -184,7 +188,7 @@ export function registerCompileCommands(
       } else {
         showCompilationFailed();
       }
-    }
+    },
   );
 
   context.subscriptions.push(

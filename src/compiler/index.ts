@@ -13,9 +13,9 @@ import { getExperimentalFeatures } from "../settings";
 // Result of a compilation attempt
 export interface CompileResult {
   success: boolean;
-  program?: string;     // Base64 encoded Simplicity program
-  witness?: string;     // Base64 encoded witness (if provided)
-  error?: string;       // Error message if compilation failed
+  program?: string; // Base64 encoded Simplicity program
+  witness?: string; // Base64 encoded witness (if provided)
+  error?: string; // Error message if compilation failed
 }
 
 // Main compiler class - manages simc invocations
@@ -26,13 +26,15 @@ export class SimplicityHLCompiler {
 
   constructor() {
     // Output channel shows raw compiler output
-    this.outputChannel = vscode.window.createOutputChannel("SimplicityHL Compiler");
+    this.outputChannel = vscode.window.createOutputChannel(
+      "SimplicityHL Compiler",
+    );
   }
 
   // Compile a .simf file with optional witness and flags
   public async compileFile(
     filePath: string,
-    options: CompileOptions = {}
+    options: CompileOptions = {},
   ): Promise<CompileResult> {
     if (this.disposed) {
       return { success: false, error: "SimplicityHL compiler is disposed" };
@@ -44,7 +46,9 @@ export class SimplicityHLCompiler {
       simcPath = getSimcPath();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.outputChannel.appendLine(`Unable to prepare compilation: ${message}`);
+      this.outputChannel.appendLine(
+        `Unable to prepare compilation: ${message}`,
+      );
       return { success: false, error: message };
     }
     const args = compilerArguments(
@@ -105,7 +109,10 @@ export class SimplicityHLCompiler {
         }
         if (code === 0) {
           this.outputChannel.appendLine("\nCompilation successful!");
-          const { program, witness } = parseCompilerOutput(stdout, Boolean(options.json));
+          const { program, witness } = parseCompilerOutput(
+            stdout,
+            Boolean(options.json),
+          );
 
           finish({
             success: true,
@@ -113,7 +120,9 @@ export class SimplicityHLCompiler {
             witness,
           });
         } else {
-          this.outputChannel.appendLine(`\nCompilation failed with exit code ${code}`);
+          this.outputChannel.appendLine(
+            `\nCompilation failed with exit code ${code}`,
+          );
           finish({
             success: false,
             error: stderr || stdout,
@@ -123,7 +132,9 @@ export class SimplicityHLCompiler {
 
       proc.on("error", (err) => {
         if (!this.disposed) {
-          this.outputChannel.appendLine(`\nFailed to start compiler: ${err.message}`);
+          this.outputChannel.appendLine(
+            `\nFailed to start compiler: ${err.message}`,
+          );
         }
         finish({
           success: false,
@@ -156,10 +167,9 @@ function shellDisplay(argument: string): string {
 export function getSimcPath(): string {
   // Check user-configured path first
   const config = vscode.workspace.getConfiguration(CONFIGURATION_SECTION);
-  const configuredPath = config.get<string>(
-    SETTINGS.compilerPath.key,
-    SETTINGS.compilerPath.default,
-  ).trim();
+  const configuredPath = config
+    .get<string>(SETTINGS.compilerPath.key, SETTINGS.compilerPath.default)
+    .trim();
   if (configuredPath) {
     return path.resolve(configuredPath);
   }
@@ -172,6 +182,6 @@ export function getSimcPath(): string {
 
   throw new Error(
     "simc compiler not found. See https://github.com/BlockstreamResearch/SimplicityHL#installation " +
-    `or set ${CONFIGURATION_SECTION}.${SETTINGS.compilerPath.key} in settings.`
+      `or set ${CONFIGURATION_SECTION}.${SETTINGS.compilerPath.key} in settings.`,
   );
 }

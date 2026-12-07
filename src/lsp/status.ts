@@ -15,11 +15,12 @@ export class StatusBar {
     // Create status bar item on the left side
     this.statusBarItem = vscode.window.createStatusBarItem(
       vscode.StatusBarAlignment.Left,
-      100
+      100,
     );
     // Clicking restarts the LSP server
     this.statusBarItem.command = COMMAND_IDS.restartServer;
-    this.statusBarItem.tooltip = "SimplicityHL Language Server - Click to restart";
+    this.statusBarItem.tooltip =
+      "SimplicityHL Language Server - Click to restart";
     this.update("disconnected");
   }
 
@@ -34,21 +35,24 @@ export class StatusBar {
       case "connected":
         this.statusBarItem.text = "$(check) SimplicityHL";
         this.statusBarItem.backgroundColor = undefined;
-        this.statusBarItem.tooltip = "SimplicityHL LSP connected - Click to restart";
+        this.statusBarItem.tooltip =
+          "SimplicityHL LSP connected - Click to restart";
         break;
       case "disconnected":
         this.statusBarItem.text = "$(circle-slash) SimplicityHL";
         this.statusBarItem.backgroundColor = new vscode.ThemeColor(
-          "statusBarItem.warningBackground"
+          "statusBarItem.warningBackground",
         );
-        this.statusBarItem.tooltip = "SimplicityHL LSP disconnected - Click to restart";
+        this.statusBarItem.tooltip =
+          "SimplicityHL LSP disconnected - Click to restart";
         break;
       case "error":
         this.statusBarItem.text = "$(error) SimplicityHL";
         this.statusBarItem.backgroundColor = new vscode.ThemeColor(
-          "statusBarItem.errorBackground"
+          "statusBarItem.errorBackground",
         );
-        this.statusBarItem.tooltip = "SimplicityHL LSP error - Click to restart";
+        this.statusBarItem.tooltip =
+          "SimplicityHL LSP error - Click to restart";
         break;
     }
   }

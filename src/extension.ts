@@ -19,10 +19,11 @@ export function activate(context: ExtensionContext): void {
   void lspClient.start();
 
   // Register all commands and providers
-  context.subscriptions.push(commands.registerCommand(
-    COMMAND_IDS.restartServer,
-    () => lspClient.restart(),
-  ));
+  context.subscriptions.push(
+    commands.registerCommand(COMMAND_IDS.restartServer, () =>
+      lspClient.restart(),
+    ),
+  );
   // Compile commands (Cmd+Shift+B, etc.)
   registerCompileCommands(context, () => {
     if (!compiler) {
@@ -31,7 +32,7 @@ export function activate(context: ExtensionContext): void {
     }
     return compiler;
   });
-  registerTaskProvider(context);      // Task integration (Tasks: Run Task)
+  registerTaskProvider(context); // Task integration (Tasks: Run Task)
 }
 
 export async function deactivate(): Promise<void> {

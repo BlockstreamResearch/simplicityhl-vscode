@@ -4,11 +4,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import process from "node:process";
-import {
-  ExtensionContext,
-  window,
-  workspace,
-} from "vscode";
+import { ExtensionContext, window, workspace } from "vscode";
 import {
   Executable,
   LanguageClient,
@@ -192,7 +188,9 @@ export class LspClient {
       }
       await this.startNow(request);
       if (this.isCurrent(request) && this.client) {
-        window.showInformationMessage("SimplicityHL Language Server restarted successfully!");
+        window.showInformationMessage(
+          "SimplicityHL Language Server restarted successfully!",
+        );
       }
     } catch (e) {
       if (!this.isCurrent(request)) {

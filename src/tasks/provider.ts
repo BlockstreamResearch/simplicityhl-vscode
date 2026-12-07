@@ -4,18 +4,14 @@
 import * as vscode from "vscode";
 import { getSimcPath } from "../compiler";
 import { taskCompilerArguments } from "../compiler/args";
-import {
-  TASK_COMMANDS,
-  TASK_TYPE,
-  type TaskCommand,
-} from "../contracts";
+import { TASK_COMMANDS, TASK_TYPE, type TaskCommand } from "../contracts";
 import { getExperimentalFeatures } from "../settings";
 
 // Task definition schema - matches taskDefinitions in package.json
 export interface SimplicityHLTaskDefinition extends vscode.TaskDefinition {
   type: typeof TASK_TYPE;
   command: TaskCommand;
-  file?: string;        // Override file to compile (defaults to ${file})
+  file?: string; // Override file to compile (defaults to ${file})
   witnessFile?: string; // Witness file for compile-with-witness
 }
 
@@ -26,11 +22,9 @@ export class SimplicityHLTaskProvider implements vscode.TaskProvider {
     try {
       const simcPath = getSimcPath();
       const features = getExperimentalFeatures();
-      return TASK_COMMANDS.map((command) => this.createTask(
-        { type: TASK_TYPE, command },
-        simcPath,
-        features,
-      ));
+      return TASK_COMMANDS.map((command) =>
+        this.createTask({ type: TASK_TYPE, command }, simcPath, features),
+      );
     } catch (error) {
       showTaskError(error);
       return [];
@@ -38,7 +32,9 @@ export class SimplicityHLTaskProvider implements vscode.TaskProvider {
   }
 
   // Called when user runs a task from tasks.json
-  public async resolveTask(task: vscode.Task): Promise<vscode.Task | undefined> {
+  public async resolveTask(
+    task: vscode.Task,
+  ): Promise<vscode.Task | undefined> {
     const definition = task.definition as SimplicityHLTaskDefinition;
     if (definition.type === TASK_TYPE) {
       try {
@@ -80,7 +76,7 @@ export class SimplicityHLTaskProvider implements vscode.TaskProvider {
       taskNames[definition.command],
       TASK_TYPE,
       execution,
-      "$simplicityhl" // Problem matcher name from package.json
+      "$simplicityhl", // Problem matcher name from package.json
     );
 
     // Mark as build task so it appears in build task list
@@ -92,7 +88,6 @@ export class SimplicityHLTaskProvider implements vscode.TaskProvider {
 
     return task;
   }
-
 }
 
 function showTaskError(error: unknown): void {
@@ -104,8 +99,10 @@ function showTaskError(error: unknown): void {
 
 // Register the task provider with VSCode
 export function registerTaskProvider(context: vscode.ExtensionContext): void {
-  context.subscriptions.push(vscode.tasks.registerTaskProvider(
-    TASK_TYPE,
-    new SimplicityHLTaskProvider(),
-  ));
+  context.subscriptions.push(
+    vscode.tasks.registerTaskProvider(
+      TASK_TYPE,
+      new SimplicityHLTaskProvider(),
+    ),
+  );
 }

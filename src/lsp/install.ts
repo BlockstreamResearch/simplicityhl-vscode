@@ -8,77 +8,83 @@ import { findExecutable } from "../find_executable";
 async function installServer(command: string) {
   const cargoPath = findExecutable("cargo");
   if (!cargoPath) {
-    throw new Error("Unable to find 'cargo'. Please ensure Rust is installed and in your PATH.");
+    throw new Error(
+      "Unable to find 'cargo'. Please ensure Rust is installed and in your PATH.",
+    );
   }
 
   const action = findExecutable(command) ? "Updating" : "Installing";
 
-  return window.withProgress({
-    location: ProgressLocation.Notification,
-    title: `${action} ${command}`,
-    cancellable: true
-  }, async (progress, token) => {
-    return new Promise<void>((resolve, reject) => {
-      const cancellation = new AbortController();
-      const installProcess = cp.spawn(
-        cargoPath,
-        ["install", "--color", "never", command],
-        { shell: false, signal: cancellation.signal },
-      );
-      let settled = false;
-      const progressCancellation = token.onCancellationRequested(() => {
-        cancellation.abort();
-      });
-      const finish = (error?: Error): void => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        progressCancellation.dispose();
-        if (error) {
-          reject(error);
-        } else {
-          resolve();
-        }
-      };
-
-      const reportProgress = (data: Buffer) => {
-        const lines = data.toString()
-          .split(/\r?\n/)
-          .map(l => l.trim())
-
-        for (const line of lines) {
-          if (line.startsWith("Compiling") && line !== "Compiling") {
-            progress.report({ message: line });
+  return window.withProgress(
+    {
+      location: ProgressLocation.Notification,
+      title: `${action} ${command}`,
+      cancellable: true,
+    },
+    async (progress, token) => {
+      return new Promise<void>((resolve, reject) => {
+        const cancellation = new AbortController();
+        const installProcess = cp.spawn(
+          cargoPath,
+          ["install", "--color", "never", command],
+          { shell: false, signal: cancellation.signal },
+        );
+        let settled = false;
+        const progressCancellation = token.onCancellationRequested(() => {
+          cancellation.abort();
+        });
+        const finish = (error?: Error): void => {
+          if (settled) {
+            return;
           }
-        }
-      };
+          settled = true;
+          progressCancellation.dispose();
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        };
 
-      installProcess.stderr?.on('data', reportProgress);
+        const reportProgress = (data: Buffer) => {
+          const lines = data
+            .toString()
+            .split(/\r?\n/)
+            .map((l) => l.trim());
 
-      installProcess.on('close', (code) => {
-        if (cancellation.signal.aborted) {
-          finish(new Error("Installation canceled"));
-          return;
-        }
-        if (code === 0) {
-          finish();
-        } else {
-          finish(new Error(`Installation failed with exit code ${code}`));
+          for (const line of lines) {
+            if (line.startsWith("Compiling") && line !== "Compiling") {
+              progress.report({ message: line });
+            }
+          }
+        };
+
+        installProcess.stderr?.on("data", reportProgress);
+
+        installProcess.on("close", (code) => {
+          if (cancellation.signal.aborted) {
+            finish(new Error("Installation canceled"));
+            return;
+          }
+          if (code === 0) {
+            finish();
+          } else {
+            finish(new Error(`Installation failed with exit code ${code}`));
+          }
+        });
+
+        installProcess.on("error", (err) => {
+          if (!cancellation.signal.aborted) {
+            finish(new Error(`Failed to start cargo process: ${err.message}`));
+          }
+        });
+
+        if (token.isCancellationRequested) {
+          cancellation.abort();
         }
       });
-
-      installProcess.on('error', (err) => {
-        if (!cancellation.signal.aborted) {
-          finish(new Error(`Failed to start cargo process: ${err.message}`));
-        }
-      });
-
-      if (token.isCancellationRequested) {
-        cancellation.abort();
-      }
-    });
-  });
+    },
+  );
 }
 
 export async function ensureExecutable(
@@ -108,11 +114,7 @@ export async function ensureExecutable(
       const url = "https://rust-lang.org/tools/install";
       await env.openExternal(Uri.parse(url));
     } else if (choice === "Don't show again") {
-      await config.update(
-        SETTINGS.suppressMissingLspWarning.key,
-        true,
-        true,
-      );
+      await config.update(SETTINGS.suppressMissingLspWarning.key, true, true);
     }
 
     return null;
@@ -133,7 +135,6 @@ export async function ensureExecutable(
 
   try {
     await installServer(command);
-
     serverPath = findExecutable(command);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
