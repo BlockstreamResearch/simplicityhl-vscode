@@ -15,3 +15,5 @@ dist/**/*.map
 assets
 CONTEXT.md
 contexts/**
+.prettierrc.json
+.prettierignore
