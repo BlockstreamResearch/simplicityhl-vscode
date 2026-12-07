@@ -287,5 +287,11 @@
     "esbuild@0.25.11": true,
     "@vscode/vsce-sign@2.0.8": true,
     "keytar@7.9.0": true
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "glob": "^14.0.8",
+      "minimatch": "^11.0.10"
+    }
   }
 }
