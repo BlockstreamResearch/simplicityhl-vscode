@@ -9,6 +9,7 @@ dist/
 
 # vscode package
 *.vsix
+.vscode/
 
 # lock files
 Cargo.lock
