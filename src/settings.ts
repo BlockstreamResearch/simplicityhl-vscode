@@ -7,21 +7,13 @@ import {
 } from "./contracts";
 
 export function getExperimentalFeatures(): ExperimentalFeatures {
-  const configuration = vscode.workspace.getConfiguration(
-    CONFIGURATION_SECTION,
-  );
+  const config = vscode.workspace.getConfiguration(CONFIGURATION_SECTION);
+  const get = (setting: { key: string; default: boolean }) =>
+    config.get<boolean>(setting.key, setting.default);
+
   return {
-    imports: configuration.get<boolean>(
-      SETTINGS.imports.key,
-      SETTINGS.imports.default,
-    ),
-    enums: configuration.get<boolean>(
-      SETTINGS.enums.key,
-      SETTINGS.enums.default,
-    ),
-    rawHash: configuration.get<boolean>(
-      SETTINGS.rawHash.key,
-      SETTINGS.rawHash.default,
-    ),
+    imports: get(SETTINGS.imports),
+    enums: get(SETTINGS.enums),
+    rawHash: get(SETTINGS.rawHash),
   };
 }

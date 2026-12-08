@@ -13,7 +13,7 @@ export interface ExecutableSearchOptions {
 }
 
 /** Candidate file names that Windows would derive through PATHEXT. */
-export function executableNames(
+function executableNames(
   command: string,
   platform: NodeJS.Platform,
   pathExt = DEFAULT_WINDOWS_EXTENSIONS,
@@ -108,8 +108,7 @@ export function findExecutable(
 
   for (const directory of [...pathDirectories, ...commonDirectories]) {
     for (const name of names) {
-      const candidate = path.join(directory, name);
-      const resolved = path.resolve(candidate);
+      const resolved = path.resolve(directory, name);
       if (isUsableExecutable(resolved, platform)) {
         return resolved;
       }
