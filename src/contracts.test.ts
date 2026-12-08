@@ -28,12 +28,7 @@ void test("client languages and consumed settings match package contributions", 
     ),
   ) as Record<string, { default?: unknown }>;
 
-  for (const setting of [
-    SETTINGS.serverPath,
-    SETTINGS.imports,
-    SETTINGS.enums,
-    SETTINGS.rawHash,
-  ]) {
+  for (const setting of Object.values(SETTINGS)) {
     const contribution =
       contributedSettings[
         `${clientOptions.synchronize.configurationSection}.${setting.key}`
