@@ -1,8 +1,6 @@
-// Command handlers for SimplicityHL compilation.
-// Registers commands accessible via Command Palette and keybindings.
-
-import * as vscode from "vscode";
 import * as path from "node:path";
+import * as vscode from "vscode";
+
 import type { CompileResult, SimplicityHLCompiler } from "./index";
 import type { CompileOptions } from "./args";
 import {
@@ -12,189 +10,178 @@ import {
   SETTINGS,
 } from "../contracts";
 
-function showCompilationFailed(): void {
-  vscode.window.showErrorMessage(
-    "Compilation failed. See the SimplicityHL Compiler output for details.",
+type Compiler = () => SimplicityHLCompiler;
+
+const COPY_PROGRAM = "Copy Program";
+const COPY_WITNESS = "Copy Witness";
+
+export function registerCompileCommands(
+  context: vscode.ExtensionContext,
+  compiler: Compiler,
+): void {
+  context.subscriptions.push(
+    vscode.commands.registerCommand(COMMAND_IDS.compileFile, () =>
+      compileFile(compiler),
+    ),
+    vscode.commands.registerCommand(COMMAND_IDS.compileFileDebug, () =>
+      compileDebug(compiler),
+    ),
+    vscode.commands.registerCommand(COMMAND_IDS.compileWithWitness, () =>
+      compileWithWitness(compiler),
+    ),
+    vscode.commands.registerCommand(COMMAND_IDS.compileJson, () =>
+      compileJson(compiler),
+    ),
   );
 }
 
-// Validates that the active editor contains a SimplicityHL file
-async function getSimplicityHLDocument(): Promise<
-  vscode.TextDocument | undefined
-> {
-  const editor = vscode.window.activeTextEditor;
-  if (!editor) {
-    vscode.window.showWarningMessage("No active file to compile");
+async function compileFile(compiler: Compiler): Promise<void> {
+  const result = await compileActiveDocument(compiler);
+  if (!result) return;
+  if (!result.success) return showCompilationFailed();
+
+  await offerToCopy("SimplicityHL compiled successfully!", result, [
+    COPY_PROGRAM,
+  ]);
+}
+
+async function compileDebug(compiler: Compiler): Promise<void> {
+  const result = await compileActiveDocument(compiler, { debug: true });
+  if (!result) return;
+  if (!result.success) return showCompilationFailed();
+
+  void vscode.window.showInformationMessage("Compiled with debug symbols!");
+}
+
+async function compileWithWitness(compiler: Compiler): Promise<void> {
+  const document = await activeSimfDocument();
+  if (!document) return;
+
+  const witnessFile = await chooseWitnessFile(document.uri.fsPath);
+  if (!witnessFile) {
+    void vscode.window.showWarningMessage("No witness file selected");
+    return;
+  }
+
+  const result = await compiler().compileFile(document.uri.fsPath, {
+    witnessFile,
+  });
+  if (!result.success) return showCompilationFailed();
+
+  await offerToCopy("Program satisfied with witness!", result, [
+    COPY_PROGRAM,
+    COPY_WITNESS,
+  ]);
+}
+
+/** Compiles and shows `{ program, witness }` in a new, unsaved JSON document. */
+async function compileJson(compiler: Compiler): Promise<void> {
+  const result = await compileActiveDocument(compiler, { json: true });
+  if (!result) return;
+  if (!result.success || !result.program) return showCompilationFailed();
+
+  const content = JSON.stringify(
+    { program: result.program, witness: result.witness ?? null },
+    null,
+    2,
+  );
+  const document = await vscode.workspace.openTextDocument({
+    content,
+    language: "json",
+  });
+  await vscode.window.showTextDocument(document);
+}
+
+async function compileActiveDocument(
+  compiler: Compiler,
+  options: CompileOptions = {},
+): Promise<CompileResult | undefined> {
+  const document = await activeSimfDocument();
+  return document && compiler().compileFile(document.uri.fsPath, options);
+}
+
+/**
+ * The .simf file in the active editor, saved first if auto-save is on.
+ * Undefined, after a warning, when there is none or it can't be saved.
+ */
+async function activeSimfDocument(): Promise<vscode.TextDocument | undefined> {
+  const document = vscode.window.activeTextEditor?.document;
+  if (!document) {
+    void vscode.window.showWarningMessage("No active file to compile");
     return undefined;
   }
 
-  const document = editor.document;
   if (document.languageId !== LANGUAGE_IDS.source) {
-    vscode.window.showWarningMessage(
+    void vscode.window.showWarningMessage(
       "Current file is not a SimplicityHL file (.simf)",
     );
     return undefined;
   }
 
-  // Auto-save before compile if enabled
-  const config = vscode.workspace.getConfiguration(CONFIGURATION_SECTION);
-  const autoSave = config.get<boolean>(
-    SETTINGS.autoSaveBeforeCompile.key,
-    SETTINGS.autoSaveBeforeCompile.default,
-  );
-  if (autoSave && document.isDirty) {
-    const saved = await document.save();
-    if (!saved) {
-      void vscode.window.showWarningMessage(
-        "SimplicityHL compilation canceled because the file could not be saved.",
-      );
-      return undefined;
-    }
+  const autoSave = vscode.workspace
+    .getConfiguration(CONFIGURATION_SECTION)
+    .get<boolean>(
+      SETTINGS.autoSaveBeforeCompile.key,
+      SETTINGS.autoSaveBeforeCompile.default,
+    );
+
+  if (autoSave && document.isDirty && !(await document.save())) {
+    void vscode.window.showWarningMessage(
+      "SimplicityHL compilation canceled because the file could not be saved.",
+    );
+
+    return undefined;
   }
 
   return document;
 }
 
-async function compileActiveDocument(
-  compiler: () => SimplicityHLCompiler,
-  options: CompileOptions = {},
-): Promise<CompileResult | undefined> {
-  const document = await getSimplicityHLDocument();
-  return document && compiler().compileFile(document.uri.fsPath, options);
+/** The .wit file next to the program if there is one; otherwise one the user picks. */
+async function chooseWitnessFile(
+  simfPath: string,
+): Promise<string | undefined> {
+  const besideProgram = simfPath.replace(/\.simf$/, ".wit");
+  try {
+    await vscode.workspace.fs.stat(vscode.Uri.file(besideProgram));
+    return besideProgram;
+  } catch {
+    const selected = await vscode.window.showOpenDialog({
+      canSelectFiles: true,
+      canSelectFolders: false,
+      canSelectMany: false,
+      filters: { "Witness Files": ["wit", "json"] },
+      defaultUri: vscode.Uri.file(path.dirname(simfPath)),
+      title: "Select Witness File",
+    });
+    return selected?.[0]?.fsPath;
+  }
 }
 
-// Register all compile-related commands
-export function registerCompileCommands(
-  context: vscode.ExtensionContext,
-  compiler: () => SimplicityHLCompiler,
-): void {
-  const compileFileCommand = vscode.commands.registerCommand(
-    COMMAND_IDS.compileFile,
-    async () => {
-      const result = await compileActiveDocument(compiler);
-      if (!result) return;
-
-      if (result.success) {
-        // Offer to copy output to clipboard
-        const action = await vscode.window.showInformationMessage(
-          "SimplicityHL compiled successfully!",
-          "Copy Program",
-          "Dismiss",
-        );
-
-        if (action === "Copy Program" && result.program) {
-          await vscode.env.clipboard.writeText(result.program);
-          vscode.window.showInformationMessage("Program copied to clipboard");
-        }
-      } else {
-        showCompilationFailed();
-      }
-    },
+/** Shows `message` with copy buttons, and copies what the user picks. */
+async function offerToCopy(
+  message: string,
+  result: CompileResult,
+  buttons: string[],
+): Promise<void> {
+  const action = await vscode.window.showInformationMessage(
+    message,
+    ...buttons,
+    "Dismiss",
   );
 
-  const compileDebugCommand = vscode.commands.registerCommand(
-    COMMAND_IDS.compileFileDebug,
-    async () => {
-      const result = await compileActiveDocument(compiler, { debug: true });
-      if (!result) return;
+  if (action === COPY_PROGRAM) await copy("Program", result.program);
+  if (action === COPY_WITNESS) await copy("Witness", result.witness);
+}
 
-      if (result.success) {
-        vscode.window.showInformationMessage("Compiled with debug symbols!");
-      } else {
-        showCompilationFailed();
-      }
-    },
-  );
+async function copy(what: string, value: string | undefined): Promise<void> {
+  if (!value) return;
 
-  const compileWithWitnessCommand = vscode.commands.registerCommand(
-    COMMAND_IDS.compileWithWitness,
-    async () => {
-      const document = await getSimplicityHLDocument();
-      if (!document) return;
+  await vscode.env.clipboard.writeText(value);
+  void vscode.window.showInformationMessage(`${what} copied to clipboard`);
+}
 
-      const simfPath = document.uri.fsPath;
-      // Default: look for .wit file with same name
-      const defaultWitPath = simfPath.replace(/\.simf$/, ".wit");
-
-      let witnessFile: string | undefined;
-      try {
-        await vscode.workspace.fs.stat(vscode.Uri.file(defaultWitPath));
-        witnessFile = defaultWitPath;
-      } catch {
-        // No default witness file, prompt user to select one
-        const selected = await vscode.window.showOpenDialog({
-          canSelectFiles: true,
-          canSelectFolders: false,
-          canSelectMany: false,
-          filters: { "Witness Files": ["wit", "json"] },
-          defaultUri: vscode.Uri.file(path.dirname(simfPath)),
-          title: "Select Witness File",
-        });
-
-        if (selected?.[0]) {
-          witnessFile = selected[0].fsPath;
-        }
-      }
-
-      if (!witnessFile) {
-        vscode.window.showWarningMessage("No witness file selected");
-        return;
-      }
-
-      const result = await compiler().compileFile(simfPath, { witnessFile });
-
-      if (result.success) {
-        const action = await vscode.window.showInformationMessage(
-          "Program satisfied with witness!",
-          "Copy Program",
-          "Copy Witness",
-          "Dismiss",
-        );
-
-        if (action === "Copy Program" && result.program) {
-          await vscode.env.clipboard.writeText(result.program);
-          vscode.window.showInformationMessage("Program copied to clipboard");
-        } else if (action === "Copy Witness" && result.witness) {
-          await vscode.env.clipboard.writeText(result.witness);
-          vscode.window.showInformationMessage("Witness copied to clipboard");
-        }
-      } else {
-        showCompilationFailed();
-      }
-    },
-  );
-
-  const compileJsonCommand = vscode.commands.registerCommand(
-    COMMAND_IDS.compileJson,
-    async () => {
-      const result = await compileActiveDocument(compiler, { json: true });
-      if (!result) return;
-
-      if (result.success && result.program) {
-        // Show JSON output in a new untitled document
-        const jsonOutput = JSON.stringify(
-          {
-            program: result.program,
-            witness: result.witness ?? null,
-          },
-          null,
-          2,
-        );
-        const doc = await vscode.workspace.openTextDocument({
-          content: jsonOutput,
-          language: "json",
-        });
-        await vscode.window.showTextDocument(doc);
-      } else {
-        showCompilationFailed();
-      }
-    },
-  );
-
-  context.subscriptions.push(
-    compileFileCommand,
-    compileDebugCommand,
-    compileWithWitnessCommand,
-    compileJsonCommand,
+function showCompilationFailed(): void {
+  void vscode.window.showErrorMessage(
+    "Compilation failed. See the SimplicityHL Compiler output for details.",
   );
 }
