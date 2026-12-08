@@ -1,69 +1,56 @@
-// Status bar integration for SimplicityHL.
-// Shows LSP connection status and provides quick access to commands.
-
 import * as vscode from "vscode";
+
 import { COMMAND_IDS } from "../contracts";
 
-// Connection states for the status bar
 export type LspStatus = "starting" | "connected" | "disconnected" | "error";
 
-// Manages the status bar item showing LSP state
+const LOOKS: Record<
+  LspStatus,
+  { icon: string; tooltip: string; background?: string }
+> = {
+  starting: { icon: "sync~spin", tooltip: "SimplicityHL LSP starting..." },
+  connected: {
+    icon: "check",
+    tooltip: "SimplicityHL LSP connected - Click to restart",
+  },
+  disconnected: {
+    icon: "circle-slash",
+    tooltip: "SimplicityHL LSP disconnected - Click to restart",
+    background: "statusBarItem.warningBackground",
+  },
+  error: {
+    icon: "error",
+    tooltip: "SimplicityHL LSP error - Click to restart",
+    background: "statusBarItem.errorBackground",
+  },
+};
+
+/** The status bar item showing the server's state. Clicking it restarts the server. */
 export class StatusBar {
-  private readonly statusBarItem: vscode.StatusBarItem;
+  private readonly item = vscode.window.createStatusBarItem(
+    vscode.StatusBarAlignment.Left,
+    100,
+  );
 
   constructor() {
-    // Create status bar item on the left side
-    this.statusBarItem = vscode.window.createStatusBarItem(
-      vscode.StatusBarAlignment.Left,
-      100,
-    );
-    // Clicking restarts the LSP server
-    this.statusBarItem.command = COMMAND_IDS.restartServer;
-    this.statusBarItem.tooltip =
-      "SimplicityHL Language Server - Click to restart";
+    this.item.command = COMMAND_IDS.restartServer;
     this.update("disconnected");
   }
 
-  // Update the status bar display based on LSP state
-  public update(status: LspStatus): void {
-    switch (status) {
-      case "starting":
-        this.statusBarItem.text = "$(sync~spin) SimplicityHL";
-        this.statusBarItem.backgroundColor = undefined;
-        this.statusBarItem.tooltip = "SimplicityHL LSP starting...";
-        break;
-      case "connected":
-        this.statusBarItem.text = "$(check) SimplicityHL";
-        this.statusBarItem.backgroundColor = undefined;
-        this.statusBarItem.tooltip =
-          "SimplicityHL LSP connected - Click to restart";
-        break;
-      case "disconnected":
-        this.statusBarItem.text = "$(circle-slash) SimplicityHL";
-        this.statusBarItem.backgroundColor = new vscode.ThemeColor(
-          "statusBarItem.warningBackground",
-        );
-        this.statusBarItem.tooltip =
-          "SimplicityHL LSP disconnected - Click to restart";
-        break;
-      case "error":
-        this.statusBarItem.text = "$(error) SimplicityHL";
-        this.statusBarItem.backgroundColor = new vscode.ThemeColor(
-          "statusBarItem.errorBackground",
-        );
-        this.statusBarItem.tooltip =
-          "SimplicityHL LSP error - Click to restart";
-        break;
-    }
+  update(status: LspStatus): void {
+    const { icon, tooltip, background } = LOOKS[status];
+    this.item.text = `$(${icon}) SimplicityHL`;
+    this.item.tooltip = tooltip;
+    this.item.backgroundColor = background
+      ? new vscode.ThemeColor(background)
+      : undefined;
   }
 
-  // Show the status bar item
-  public show(): void {
-    this.statusBarItem.show();
+  show(): void {
+    this.item.show();
   }
 
-  // Clean up resources
-  public dispose(): void {
-    this.statusBarItem.dispose();
+  dispose(): void {
+    this.item.dispose();
   }
 }
