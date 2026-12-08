@@ -3,8 +3,8 @@
 
 import * as vscode from "vscode";
 import * as path from "node:path";
-import type { CompileResult, SimplicityHLCompiler } from "../compiler";
-import type { CompileOptions } from "../compiler/args";
+import type { CompileResult, SimplicityHLCompiler } from "./index";
+import type { CompileOptions } from "./args";
 import {
   COMMAND_IDS,
   CONFIGURATION_SECTION,

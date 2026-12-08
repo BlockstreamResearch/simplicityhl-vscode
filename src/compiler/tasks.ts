@@ -2,8 +2,8 @@
 // Integrates with VSCode's "Tasks: Run Task" command for build automation.
 
 import * as vscode from "vscode";
-import { getSimcPath } from "../compiler";
-import { taskCompilerArguments } from "../compiler/args";
+import { getSimcPath } from "./index";
+import { taskCompilerArguments } from "./args";
 import { TASK_COMMANDS, TASK_TYPE, type TaskCommand } from "../contracts";
 import { getExperimentalFeatures } from "../settings";
 

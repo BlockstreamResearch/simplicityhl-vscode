@@ -1,7 +1,7 @@
 import { ExtensionContext, commands } from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
 
-import { registerCompileCommands } from "./commands/compile";
+import { registerCompileCommands } from "./compiler/commands";
 import { SimplicityHLCompiler } from "./compiler";
 import {
   COMMAND_IDS,
@@ -12,7 +12,7 @@ import {
 import { LspClient } from "./lsp/client";
 import { findServer } from "./lsp/install";
 import { getExperimentalFeatures } from "./settings";
-import { registerTaskProvider } from "./tasks/provider";
+import { registerTaskProvider } from "./compiler/tasks";
 
 let client: LspClient | undefined;
 
