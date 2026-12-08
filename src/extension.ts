@@ -1,45 +1,62 @@
-// SimplicityHL VSCode Extension entry point.
-// Initializes LSP client and registers all extension features.
-
 import { ExtensionContext, commands } from "vscode";
+import { LanguageClient } from "vscode-languageclient/node";
 
-import { LspClient } from "./lsp/client";
-import { SimplicityHLCompiler } from "./compiler";
 import { registerCompileCommands } from "./commands/compile";
-import { COMMAND_IDS } from "./contracts";
+import { SimplicityHLCompiler } from "./compiler";
+import {
+  COMMAND_IDS,
+  LANGUAGE_CLIENT_ID,
+  LANGUAGE_CLIENT_NAME,
+  languageClientOptions,
+} from "./contracts";
+import { LspClient } from "./lsp/client";
+import { findServer } from "./lsp/install";
+import { getExperimentalFeatures } from "./settings";
 import { registerTaskProvider } from "./tasks/provider";
 
 let client: LspClient | undefined;
-let compiler: SimplicityHLCompiler | undefined;
 
 export function activate(context: ExtensionContext): void {
-  // Initialize LSP client for language intelligence (also shows status bar)
-  const lspClient = new LspClient(context);
+  // Language server, with its state in the status bar.
+  const lspClient = new LspClient(context, {
+    findServer,
+    createClient: createLanguageClient,
+  });
   client = lspClient;
   void lspClient.start();
 
-  // Register all commands and providers
   context.subscriptions.push(
     commands.registerCommand(COMMAND_IDS.restartServer, () =>
       lspClient.restart(),
     ),
   );
-  // Compile commands (Cmd+Shift+B, etc.)
+
+  // Compile commands (Cmd+Shift+B, etc.); the compiler is created on first use.
+  let compiler: SimplicityHLCompiler | undefined;
   registerCompileCommands(context, () => {
     if (!compiler) {
       compiler = new SimplicityHLCompiler();
       context.subscriptions.push(compiler);
     }
+
     return compiler;
   });
-  registerTaskProvider(context); // Task integration (Tasks: Run Task)
+
+  registerTaskProvider(context); // Tasks: Run Task
 }
 
 export async function deactivate(): Promise<void> {
   const activeClient = client;
-  const activeCompiler = compiler;
   client = undefined;
-  compiler = undefined;
-  activeCompiler?.dispose();
   await activeClient?.shutdown();
+}
+
+/** A language client that runs the server binary at `serverPath` over stdio. */
+function createLanguageClient(serverPath: string): LanguageClient {
+  return new LanguageClient(
+    LANGUAGE_CLIENT_ID,
+    LANGUAGE_CLIENT_NAME,
+    { command: serverPath },
+    languageClientOptions(getExperimentalFeatures()),
+  );
 }

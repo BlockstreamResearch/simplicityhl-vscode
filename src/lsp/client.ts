@@ -1,221 +1,158 @@
-// LSP client for SimplicityHL language server.
-// Manages connection lifecycle and integrates with status bar.
-
-import * as fs from "node:fs";
-import * as path from "node:path";
-import process from "node:process";
 import { ExtensionContext, window, workspace } from "vscode";
-import {
-  Executable,
-  LanguageClient,
-  ServerOptions,
-} from "vscode-languageclient/node";
-import {
-  CONFIGURATION_SECTION,
-  LANGUAGE_CLIENT_ID,
-  LANGUAGE_CLIENT_NAME,
-  SERVER_BINARY,
-  SETTINGS,
-  languageClientOptions,
-} from "../contracts";
-import { getExperimentalFeatures } from "../settings";
-import { ensureExecutable } from "./install";
+import type { LanguageClient } from "vscode-languageclient/node";
+
+import { CONFIGURATION_SECTION, SETTINGS } from "../contracts";
 import { StatusBar } from "./status";
 
-function workspaceWorkingDirectory(): string | undefined {
-  const folder = workspace.workspaceFolders?.[0];
-  if (folder?.uri.scheme !== "file") {
-    return undefined;
-  }
+const SERVER_PATH_SETTING = `${CONFIGURATION_SECTION}.${SETTINGS.serverPath.key}`;
 
-  try {
-    return fs.statSync(folder.uri.fsPath).isDirectory()
-      ? folder.uri.fsPath
-      : undefined;
-  } catch {
-    return undefined;
-  }
+/** How LspClient reaches the outside world; tests pass fakes. */
+export interface LspClientDeps {
+  /** The server binary to run, or null if there is none. Throws if the configured path is wrong. */
+  findServer(): Promise<string | null>;
+  createClient(serverPath: string): LanguageClient;
 }
 
+/** Starts, stops and restarts the language server, and shows its state in the status bar. */
 export class LspClient {
   private client: LanguageClient | undefined;
-  private lifecycle: Promise<void> = Promise.resolve();
-  private lifecycleRequest = 0;
+  private queue: Promise<void> = Promise.resolve();
+  private generation = 0;
   private readonly statusBar = new StatusBar();
 
-  public constructor(context: ExtensionContext) {
+  constructor(
+    context: ExtensionContext,
+    private readonly deps: LspClientDeps,
+  ) {
     context.subscriptions.push(
       workspace.onDidChangeConfiguration((event) => {
-        if (!event.affectsConfiguration(CONFIGURATION_SECTION)) {
-          return;
-        }
-        if (
-          event.affectsConfiguration(
-            `${CONFIGURATION_SECTION}.${SETTINGS.serverPath.key}`,
-          )
-        ) {
+        if (event.affectsConfiguration(SERVER_PATH_SETTING))
           void this.restart();
-        }
       }),
     );
   }
 
-  public start(): Promise<void> {
-    const request = ++this.lifecycleRequest;
-    return this.serialize(() => this.startNow(request));
+  start(): Promise<void> {
+    return this.enqueue((generation) => this.startNow(generation));
   }
 
-  private async startNow(request: number): Promise<void> {
-    if (!this.isCurrent(request) || this.client) {
-      return;
+  restart(): Promise<void> {
+    return this.enqueue((generation) => this.restartNow(generation));
+  }
+
+  async shutdown(): Promise<void> {
+    try {
+      await this.enqueue(() => this.stopNow());
+    } finally {
+      this.statusBar.dispose();
     }
-    const statusBar = this.statusBar;
-    statusBar.update("starting");
-    statusBar.show();
+  }
 
-    const configuration = workspace.getConfiguration(CONFIGURATION_SECTION);
-    const configuredPath = configuration
-      .get<string>(SETTINGS.serverPath.key, SETTINGS.serverPath.default)
-      .trim();
-    let execPath: string | null;
-    if (configuredPath) {
-      const resolvedPath = path.resolve(configuredPath);
-      if (!fs.existsSync(resolvedPath)) {
-        statusBar.update("error");
-        window.showErrorMessage(
-          `Configured SimplicityHL language server does not exist: ${configuredPath}`,
-        );
-        return;
-      }
-      execPath = resolvedPath;
-    } else {
-      execPath = await ensureExecutable(SERVER_BINARY);
+  private enqueue(
+    operation: (generation: number) => Promise<void>,
+  ): Promise<void> {
+    const generation = ++this.generation;
+    const result = this.queue.then(() => operation(generation));
+    this.queue = result.catch(() => undefined);
+
+    return result;
+  }
+
+  private isStale(generation: number): boolean {
+    return generation !== this.generation;
+  }
+
+  private async startNow(generation: number): Promise<void> {
+    if (this.isStale(generation) || this.client) return;
+    this.statusBar.update("starting");
+    this.statusBar.show();
+
+    const serverPath = await this.serverToLaunch(generation);
+    if (serverPath) await this.launch(serverPath, generation);
+  }
+
+  /** The server binary, or null if there is none or a newer call took over. */
+  private async serverToLaunch(generation: number): Promise<string | null> {
+    let serverPath: string | null;
+    try {
+      serverPath = await this.deps.findServer();
+    } catch (error) {
+      this.statusBar.update("error");
+
+      void window.showErrorMessage(
+        error instanceof Error ? error.message : String(error),
+      );
+
+      return null;
     }
 
-    if (!this.isCurrent(request)) {
-      return;
-    }
-    if (!execPath) {
-      statusBar.update("disconnected");
-      return;
-    }
+    if (this.isStale(generation)) return null;
+    if (!serverPath) this.statusBar.update("disconnected");
 
-    const run: Executable = {
-      command: execPath,
-      options: {
-        cwd: workspaceWorkingDirectory(),
-        env: {
-          ...process.env,
-        },
-      },
-    };
-    const serverOptions: ServerOptions = {
-      run,
-      debug: run,
-    };
+    return serverPath;
+  }
 
-    const clientOptions = languageClientOptions(getExperimentalFeatures());
-
-    this.client = new LanguageClient(
-      LANGUAGE_CLIENT_ID,
-      LANGUAGE_CLIENT_NAME,
-      serverOptions,
-      clientOptions,
-    );
+  private async launch(serverPath: string, generation: number): Promise<void> {
+    const client = this.deps.createClient(serverPath);
+    this.client = client;
 
     try {
-      await this.client.start();
-      if (!this.isCurrent(request)) {
+      await client.start();
+      if (this.isStale(generation)) {
         await this.stopNow();
         return;
       }
-      statusBar.update("connected");
-      window.showInformationMessage("SimplicityHL Language Server activated!");
-    } catch (e) {
+    } catch (error) {
       this.client = undefined;
-      if (!this.isCurrent(request)) {
-        return;
-      }
-      statusBar.update("error");
-      window.showErrorMessage(
-        `Failed to start SimplicityHL Language Server: ${e}`,
-      );
-    }
-  }
+      if (this.isStale(generation)) return;
 
-  public stop(): Promise<void> {
-    ++this.lifecycleRequest;
-    return this.serialize(() => this.stopNow());
+      this.statusBar.update("error");
+      void window.showErrorMessage(
+        `Failed to start SimplicityHL Language Server: ${error}`,
+      );
+
+      return;
+    }
+
+    this.statusBar.update("connected");
+    void window.showInformationMessage(
+      "SimplicityHL Language Server activated!",
+    );
   }
 
   private async stopNow(): Promise<void> {
     const client = this.client;
-    if (!client) {
-      return;
-    }
+    if (!client) return;
+
     try {
       await client.stop();
     } finally {
-      if (this.client === client) {
-        this.client = undefined;
-      }
+      if (this.client === client) this.client = undefined;
       this.statusBar.update("disconnected");
     }
   }
 
-  public restart(): Promise<void> {
-    const request = ++this.lifecycleRequest;
-    return this.serialize(() => this.restartNow(request));
-  }
-
-  private async restartNow(request: number): Promise<void> {
-    if (!this.isCurrent(request)) {
-      return;
-    }
-    const statusBar = this.statusBar;
-
-    if (!this.client) {
-      // Try to start even if not previously initialized
-      await this.startNow(request);
-      return;
-    }
+  private async restartNow(generation: number): Promise<void> {
+    if (this.isStale(generation)) return;
+    if (!this.client) return this.startNow(generation);
 
     try {
-      statusBar.update("starting");
+      this.statusBar.update("starting");
       await this.stopNow();
-      if (!this.isCurrent(request)) {
-        return;
-      }
-      await this.startNow(request);
-      if (this.isCurrent(request) && this.client) {
-        window.showInformationMessage(
+
+      if (this.isStale(generation)) return;
+      await this.startNow(generation);
+
+      if (!this.isStale(generation) && this.client) {
+        void window.showInformationMessage(
           "SimplicityHL Language Server restarted successfully!",
         );
       }
-    } catch (e) {
-      if (!this.isCurrent(request)) {
-        return;
-      }
-      statusBar.update("error");
-      window.showErrorMessage(`Failed to restart LSP: ${e}`);
-    }
-  }
+    } catch (error) {
+      if (this.isStale(generation)) return;
 
-  private isCurrent(request: number): boolean {
-    return request === this.lifecycleRequest;
-  }
-
-  private serialize(operation: () => Promise<void>): Promise<void> {
-    const result = this.lifecycle.then(operation, operation);
-    this.lifecycle = result.catch(() => undefined);
-    return result;
-  }
-
-  public async shutdown(): Promise<void> {
-    try {
-      await this.stop();
-    } finally {
-      this.statusBar.dispose();
+      this.statusBar.update("error");
+      void window.showErrorMessage(`Failed to restart LSP: ${error}`);
     }
   }
 }
