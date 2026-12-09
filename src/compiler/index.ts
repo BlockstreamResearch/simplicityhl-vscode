@@ -1,177 +1,145 @@
-// Compiler interface for SimplicityHL.
-// Wraps the `simc` binary and parses its output for VSCode integration.
-
-import * as vscode from "vscode";
 import * as cp from "node:child_process";
 import * as path from "node:path";
-import { compilerArguments, type CompileOptions } from "./args";
-import { parseCompilerOutput } from "./output";
+import * as vscode from "vscode";
+
 import { CONFIGURATION_SECTION, SETTINGS } from "../contracts";
 import { findExecutable } from "../find_executable";
 import { getExperimentalFeatures } from "../settings";
+import { compilerArguments, type CompileOptions } from "./args";
+import { parseCompilerOutput } from "./output";
 
-// Result of a compilation attempt
 export interface CompileResult {
   success: boolean;
-  program?: string;     // Base64 encoded Simplicity program
-  witness?: string;     // Base64 encoded witness (if provided)
-  error?: string;       // Error message if compilation failed
+  /** The compiled program, base64. */
+  program?: string;
+  /** The witness, base64, when one was given. */
+  witness?: string;
 }
 
-// Main compiler class - manages simc invocations
+/** How a simc run ended */
+type Exit = { code: number | null } | { error: Error };
+
+/** Runs simc on a file, showing everything in the "SimplicityHL Compiler" output panel. */
 export class SimplicityHLCompiler {
-  private readonly outputChannel: vscode.OutputChannel;
-  private readonly activeChildren = new Set<cp.ChildProcess>();
+  private readonly output = vscode.window.createOutputChannel(
+    "SimplicityHL Compiler",
+  );
+  private readonly running = new Set<cp.ChildProcess>();
   private disposed = false;
 
-  constructor() {
-    // Output channel shows raw compiler output
-    this.outputChannel = vscode.window.createOutputChannel("SimplicityHL Compiler");
-  }
-
-  // Compile a .simf file with optional witness and flags
-  public async compileFile(
+  async compileFile(
     filePath: string,
-    options: CompileOptions = {}
+    options: CompileOptions = {},
   ): Promise<CompileResult> {
-    if (this.disposed) {
-      return { success: false, error: "SimplicityHL compiler is disposed" };
-    }
-    this.outputChannel.clear();
-    this.outputChannel.show(true);
+    this.output.clear();
+    this.output.show(true);
+
     let simcPath: string;
     try {
       simcPath = getSimcPath();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.outputChannel.appendLine(`Unable to prepare compilation: ${message}`);
-      return { success: false, error: message };
+      this.output.appendLine(`Unable to prepare compilation: ${message}`);
+      return { success: false };
     }
+
     const args = compilerArguments(
       filePath,
       getExperimentalFeatures(),
       options,
     );
-
-    // Show compilation info in output channel
-    this.outputChannel.appendLine(`Compiling: ${filePath}`);
-    this.outputChannel.appendLine(
+    this.output.appendLine(`Compiling: ${filePath}`);
+    this.output.appendLine(
       `Command: ${[simcPath, ...args].map(shellDisplay).join(" ")}`,
     );
-    this.outputChannel.appendLine("");
+    this.output.appendLine("");
 
-    return new Promise((resolve) => {
-      const proc = cp.spawn(simcPath, args, {
-        cwd: path.dirname(filePath),
-        shell: false,
-      });
-      this.activeChildren.add(proc);
+    const { exit, stdout } = await this.run(
+      simcPath,
+      args,
+      path.dirname(filePath),
+    );
 
-      let stdout = "";
-      let stderr = "";
-      let settled = false;
-      const finish = (result: CompileResult): void => {
-        if (!settled) {
-          settled = true;
-          resolve(result);
-        }
-      };
+    // During shutdown the panel is gone: report nothing.
+    if (this.disposed) return { success: false };
+    if ("error" in exit) {
+      this.output.appendLine(
+        `\nFailed to start compiler: ${exit.error.message}`,
+      );
+      return { success: false };
+    }
 
-      proc.stdout?.on("data", (data) => {
-        stdout += data.toString();
-        if (!this.disposed) {
-          this.outputChannel.append(data.toString());
-        }
-      });
+    if (exit.code !== 0) {
+      this.output.appendLine(
+        `\nCompilation failed with exit code ${exit.code}`,
+      );
+      return { success: false };
+    }
 
-      proc.stderr?.on("data", (data) => {
-        stderr += data.toString();
-        if (!this.disposed) {
-          this.outputChannel.append(data.toString());
-        }
-      });
+    this.output.appendLine("\nCompilation successful!");
+    const { program, witness } = parseCompilerOutput(
+      stdout,
+      Boolean(options.json),
+    );
 
-      proc.on("close", (code) => {
-        this.activeChildren.delete(proc);
-        if (settled) {
-          return;
-        }
-        if (this.disposed) {
-          finish({
-            success: false,
-            error: "Compilation canceled during extension shutdown",
-          });
-          return;
-        }
-        if (code === 0) {
-          this.outputChannel.appendLine("\nCompilation successful!");
-          const { program, witness } = parseCompilerOutput(stdout, Boolean(options.json));
-
-          finish({
-            success: true,
-            program,
-            witness,
-          });
-        } else {
-          this.outputChannel.appendLine(`\nCompilation failed with exit code ${code}`);
-          finish({
-            success: false,
-            error: stderr || stdout,
-          });
-        }
-      });
-
-      proc.on("error", (err) => {
-        if (!this.disposed) {
-          this.outputChannel.appendLine(`\nFailed to start compiler: ${err.message}`);
-        }
-        finish({
-          success: false,
-          error: err.message,
-        });
-      });
-    });
+    return { success: true, program, witness };
   }
 
-  // Clean up resources and signal each compiler process owned by this instance.
-  public dispose(): void {
-    if (this.disposed) {
-      return;
-    }
+  /** Kills any simc still running and closes the output panel. */
+  dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
-    for (const child of this.activeChildren) {
-      if (child.exitCode === null && child.signalCode === null) {
-        child.kill();
-      }
+
+    for (const child of this.running) {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
     }
-    this.outputChannel.dispose();
+
+    this.output.dispose();
+  }
+
+  /** Runs simc to the end, streaming its output to the panel. */
+  private async run(simcPath: string, args: string[], cwd: string) {
+    const child = cp.spawn(simcPath, args, { cwd, shell: false });
+    this.running.add(child);
+    child.on("close", () => this.running.delete(child));
+
+    let stdout = "";
+    child.stdout?.on("data", (data: Buffer) => {
+      stdout += data.toString();
+      this.echo(data);
+    });
+    child.stderr?.on("data", (data: Buffer) => this.echo(data));
+
+    const exit = await new Promise<Exit>((resolve) => {
+      child.on("error", (error) => resolve({ error }));
+      child.on("close", (code) => resolve({ code }));
+    });
+
+    return { exit, stdout };
+  }
+
+  private echo(data: Buffer): void {
+    if (!this.disposed) this.output.append(data.toString());
   }
 }
 
-function shellDisplay(argument: string): string {
-  return /[\s"']/u.test(argument) ? JSON.stringify(argument) : argument;
-}
-
-// Locate the simc compiler binary
 export function getSimcPath(): string {
-  // Check user-configured path first
-  const config = vscode.workspace.getConfiguration(CONFIGURATION_SECTION);
-  const configuredPath = config.get<string>(
-    SETTINGS.compilerPath.key,
-    SETTINGS.compilerPath.default,
-  ).trim();
-  if (configuredPath) {
-    return path.resolve(configuredPath);
-  }
+  const configured = vscode.workspace
+    .getConfiguration(CONFIGURATION_SECTION)
+    .get<string>(SETTINGS.compilerPath.key, SETTINGS.compilerPath.default)
+    .trim();
+  if (configured) return path.resolve(configured);
 
-  // Search in PATH and common locations
-  const simcPath = findExecutable("simc");
-  if (simcPath) {
-    return simcPath;
-  }
+  const found = findExecutable("simc");
+  if (found) return found;
 
   throw new Error(
     "simc compiler not found. See https://github.com/BlockstreamResearch/SimplicityHL#installation " +
-    `or set ${CONFIGURATION_SECTION}.${SETTINGS.compilerPath.key} in settings.`
+      `or set ${CONFIGURATION_SECTION}.${SETTINGS.compilerPath.key} in settings.`,
   );
+}
+
+/** An argument as we'd type it in a shell. */
+function shellDisplay(argument: string): string {
+  return /[\s"']/u.test(argument) ? JSON.stringify(argument) : argument;
 }

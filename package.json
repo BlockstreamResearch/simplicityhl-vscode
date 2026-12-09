@@ -249,35 +249,44 @@
   },
   "license": "MIT",
   "scripts": {
-    "compile": "npm run check-types && node esbuild.mjs --production",
-    "check": "npm test && npm run eslint-check && npm run compile",
-    "check-types": "tsc --noEmit",
-    "test": "node --test -r ts-node/register src/contracts.test.ts src/find_executable.test.ts",
-    "watch": "npm-run-all -p watch:*",
+    "compile": "tsc && node esbuild.mjs --production",
+    "check": "npm test && npm run eslint-check && npm run format-check && npm run compile",
+    "test": "node --test -r ts-node/register -r ./src/test/vscode.ts \"src/**/*.test.ts\"",
     "watch:esbuild": "node esbuild.mjs --watch",
-    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+    "watch:tsc": "tsc --watch",
     "vscode:prepublish": "npm run compile",
-    "login": "vsce login Simplicity",
     "package": "vsce package",
     "eslint-check": "eslint .",
-    "publish": "vsce publish"
+    "format": "prettier --write .",
+    "format-check": "prettier --check ."
   },
   "icon": "icon.png",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^22.20.5",
+    "@types/node": "^22.20.7",
     "@types/vscode": "1.91.0",
     "@vscode/vsce": "^3.9.2",
     "esbuild": "^0.25.9",
     "eslint": "^10.8.0",
     "globals": "^16.5.0",
     "jiti": "^2.7.0",
-    "npm-run-all2": "^8.0.4",
+    "prettier": "3.10.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.65.0"
   },
   "dependencies": {
-    "vscode-languageclient": "^10.1.0"
+    "vscode-languageclient": "^12.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.11": true,
+    "@vscode/vsce-sign@2.0.8": true,
+    "keytar@7.9.0": true
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "glob": "^14.0.8",
+      "minimatch": "^11.0.10"
+    }
   }
 }

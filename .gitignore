@@ -1,15 +1,5 @@
-# client executables files
 node_modules/
-out/
-
-.pnpm-debug.log
-
-*.ast
 dist/
+.vscode/
 
-# vscode package
 *.vsix
-
-# lock files
-Cargo.lock
-**/pnpm-lock.yaml

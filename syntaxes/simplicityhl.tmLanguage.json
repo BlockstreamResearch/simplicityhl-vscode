@@ -3,9 +3,6 @@
     "name": "SimplicityHL",
     "patterns": [
         {
-            "include": "#preprocessor"
-        },
-        {
             "include": "#comments"
         },
         {
@@ -31,103 +28,6 @@
         }
     ],
     "repository": {
-        "preprocessor": {
-            "patterns": [
-                {
-                    "name": "meta.preprocessor.simplicityhl",
-                    "match": "^\\s*#\\s*(include|define|undef|if|ifdef|ifndef|else|elif|endif|line|error|pragma)\\b",
-                    "captures": {
-                        "1": {
-                            "name": "keyword.other.preprocessor.directive.simplicityhl"
-                        }
-                    }
-                },
-                {
-                    "name": "meta.preprocessor.include.simplicityhl",
-                    "match": "^\\s*#\\s*include\\s+([\"<].*[\">])",
-                    "captures": {
-                        "1": {
-                            "name": "string.quoted.other.lt-gt.include.simplicityhl"
-                        }
-                    }
-                },
-                {
-                    "name": "meta.preprocessor.define.simplicityhl",
-                    "begin": "^\\s*#\\s*(define)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
-                    "beginCaptures": {
-                        "1": {
-                            "name": "keyword.other.preprocessor.directive.simplicityhl"
-                        },
-                        "2": {
-                            "name": "entity.name.function.preprocessor.simplicityhl"
-                        }
-                    },
-                    "end": "(?=(?://|/\\*))|$",
-                    "patterns": [
-                        {
-                            "include": "#preprocessor-expression"
-                        }
-                    ]
-                },
-                {
-                    "name": "meta.preprocessor.macro.simplicityhl",
-                    "begin": "^\\s*#\\s*(define)\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\(",
-                    "beginCaptures": {
-                        "1": {
-                            "name": "keyword.other.preprocessor.directive.simplicityhl"
-                        },
-                        "2": {
-                            "name": "entity.name.function.preprocessor.simplicityhl"
-                        }
-                    },
-                    "end": "\\)|(?=(?://|/\\*))|$",
-                    "patterns": [
-                        {
-                            "name": "variable.parameter.preprocessor.simplicityhl",
-                            "match": "[a-zA-Z_][a-zA-Z0-9_]*"
-                        },
-                        {
-                            "name": "punctuation.separator.parameters.simplicityhl",
-                            "match": ","
-                        }
-                    ]
-                },
-                {
-                    "name": "meta.preprocessor.conditional.simplicityhl",
-                    "begin": "^\\s*#\\s*(if|ifdef|ifndef|elif)\\b",
-                    "beginCaptures": {
-                        "1": {
-                            "name": "keyword.other.preprocessor.directive.simplicityhl"
-                        }
-                    },
-                    "end": "(?=(?://|/\\*))|$",
-                    "patterns": [
-                        {
-                            "include": "#preprocessor-expression"
-                        }
-                    ]
-                }
-            ]
-        },
-        "preprocessor-expression": {
-            "patterns": [
-                {
-                    "name": "constant.language.preprocessor.simplicityhl",
-                    "match": "\\b(defined)\\b"
-                },
-                {
-                    "name": "entity.name.function.preprocessor.simplicityhl",
-                    "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b"
-                },
-                {
-                    "include": "#literals"
-                },
-                {
-                    "name": "keyword.operator.preprocessor.simplicityhl",
-                    "match": "&&|\\|\\||==|!=|<=|>=|<|>|!|&&|\\|\\||\\+|\\-|\\*|\\/|%|<<|>>|&|\\||\\^|~"
-                }
-            ]
-        },
         "comments": {
             "patterns": [
                 {

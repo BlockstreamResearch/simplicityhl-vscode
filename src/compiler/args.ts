@@ -6,37 +6,21 @@ export interface CompileOptions {
   json?: boolean;
 }
 
-export function compilerFeatureArguments(
-  features: ExperimentalFeatures,
-): string[] {
-  const args: string[] = [];
-  if (features.imports) {
-    args.push("-Z", "imports");
-  }
-  if (features.enums) {
-    args.push("-Z", "enums");
-  }
-  if (features.rawHash) {
-    args.push("-Z", "raw_hash");
-  }
-  return args;
-}
-
+/** The arguments for `simc`: the file, a `-Z` flag per experimental feature, then the options. */
 export function compilerArguments(
   file: string,
   features: ExperimentalFeatures,
   options: CompileOptions = {},
 ): string[] {
-  const args = [file, ...compilerFeatureArguments(features)];
-  if (options.witnessFile) {
-    args.push("-w", options.witnessFile);
-  }
-  if (options.debug) {
-    args.push("--debug");
-  }
-  if (options.json) {
-    args.push("--json");
-  }
+  const args = [file];
+  if (features.imports) args.push("-Z", "imports");
+  if (features.enums) args.push("-Z", "enums");
+  if (features.rawHash) args.push("-Z", "raw_hash");
+
+  if (options.witnessFile) args.push("-w", options.witnessFile);
+  if (options.debug) args.push("--debug");
+  if (options.json) args.push("--json");
+
   return args;
 }
 
@@ -52,6 +36,7 @@ export function taskCompilerArguments(
     case "compile-debug":
       return compilerArguments(file, features, { debug: true });
     case "compile-with-witness":
+      // VS Code fills in the active file with `.simf` replaced by `.wit`
       return compilerArguments(file, features, {
         witnessFile: witnessFile || "${file/.simf/.wit/}",
       });

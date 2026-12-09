@@ -1,29 +1,19 @@
-/** Parsed payload emitted by `simc`. */
-export interface CompilerOutput {
-  program?: string;
-  witness?: string;
-}
-
+/** The program and witness from simc's output: JSON with `--json`, otherwise labelled lines. */
 export function parseCompilerOutput(
   stdout: string,
   json: boolean,
-): CompilerOutput {
+): { program?: string; witness?: string } {
   if (json) {
     try {
-      const output = JSON.parse(stdout);
-      return {
-        program: output.program,
-        witness: output.witness,
-      };
+      const { program, witness } = JSON.parse(stdout);
+      return { program, witness };
     } catch {
       return { program: stdout };
     }
   }
 
-  const programMatch = stdout.match(/Program:\s*\n(.+)/);
-  const witnessMatch = stdout.match(/Witness:\s*\n(.+)/);
   return {
-    program: programMatch?.[1]?.trim(),
-    witness: witnessMatch?.[1]?.trim(),
+    program: stdout.match(/Program:\s*\n(.+)/)?.[1]?.trim(),
+    witness: stdout.match(/Witness:\s*\n(.+)/)?.[1]?.trim(),
   };
 }

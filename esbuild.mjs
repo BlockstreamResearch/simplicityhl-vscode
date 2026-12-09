@@ -16,10 +16,9 @@ async function main() {
     outfile: "dist/extension.js",
     external: ["vscode"],
     logLevel: "warning",
-    plugins: [
-      esbuildProblemMatcherPlugin,
-    ],
+    plugins: [esbuildProblemMatcherPlugin],
   });
+
   if (watch) {
     await ctx.watch();
   } else {

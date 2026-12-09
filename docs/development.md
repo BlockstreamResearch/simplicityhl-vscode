@@ -1,53 +1,39 @@
-## Extension installation from source code
+# Extension installation from source code
 
 Install Node.js 20.19 or later (Node.js 22 LTS is recommended).
 
-### Local Installation
+## Local Installation
 
-1. Clone this repository
-2. Navigate to the extension directory:
-   ```bash
-   cd simplicityhl-vscode
-   ```
-3. Install dependencies:
-   ```bash
-   npm install
-   ```
-4. Package the extension:
-   ```bash
-   npm run package
-   ```
-   This will create a `.vsix` file in the current directory.
+```bash
+git clone https://github.com/BlockstreamResearch/simplicityhl-vscode
+cd simplicityhl-vscode
+npm install
+npm run package -- --out simplicityhl.vsix
+code --install-extension simplicityhl.vsix
+```
 
-5. Install the extension in VSCode:
-   - Launch VS Code
-   - Go to the Extensions view (Ctrl+Shift+X)
-   - Click on the "..." menu in the top-right of the Extensions view
-   - Select "Install from VSIX..."
-   - Navigate to and select the `.vsix` file you created
+No `code` command? Install `simplicityhl.vsix` from the Extensions view: **… → Install from VSIX**.
 
 To test a local language-server build, set `simplicityhl.server.path` to its absolute executable path.
-Enable `simplicityhl.experimentalFeatures.imports` or `simplicityhl.experimentalFeatures.enums` as needed.
 Open a project at its Simplex root so the language server can discover its manifest.
-
-### Alternative Installation Method
-
-You can also install the extension directly from the source code:
-
-1. Copy this repository directory (rename it if necessary) to your VSCode extensions directory:
-   - Windows: `%USERPROFILE%\.vscode\extensions`
-   - macOS/Linux: `~/.vscode/extensions`
-
-2. Restart VSCode
 
 ## Development
 
-1. Clone this repository and cd to it
-2. Run `npm install`
-3. Open the project in VS Code
-4. Press F5 to start debugging (this will launch a new VSCode window with the extension loaded)
-5. Make changes to the extension
-6. Reload the debugging window to see your changes (Ctrl+R or Cmd+R)
+```bash
+git clone https://github.com/BlockstreamResearch/simplicityhl-vscode
+cd simplicityhl-vscode
+npm install
+npm run watch:esbuild   # builds the extension and rebuilds it on every save
+```
+
+Open the project in VS Code and press F5: a new window runs the extension. After a change, reload that window with Ctrl+R (Cmd+R on macOS).
+
+Before opening a pull request (commits must be signed):
+
+```bash
+npm run format
+npm run check   # what CI runs
+```
 
 ### Reloading the Extension During Development
 
@@ -60,12 +46,7 @@ When making changes to the extension, you can reload it without uninstalling and
 2. **Using keyboard shortcut**:
    - Press `Ctrl+R` (or `Cmd+R` on macOS)
 
-3. **For extensions installed from folder**:
-   - Make your changes to the extension files
-   - Run the "Developer: Reload Window" command as described above
-   - VSCode will reload with the updated extension
-
-4. **For more substantial changes**:
+3. **For more substantial changes**:
    - If you've made significant changes to the extension's structure or manifest
    - You may need to restart VSCode completely (close and reopen)
    - In some cases, you might need to run the command "Developer: Restart Extension Host"

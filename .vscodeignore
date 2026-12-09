@@ -1,4 +1,5 @@
 .vscodeignore
+.vscode
 node_modules
 src
 docs
@@ -8,9 +9,8 @@ esbuild.mjs
 package-lock.json
 .github
 .idea
-eslint.config.ts
 *.ts
 dist/**/*.map
 assets
-CONTEXT.md
-contexts/**
+.prettierrc.json
+.prettierignore
