@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { SETTINGS, languageClientOptions } from "./contracts";
+import { LANGUAGE_IDS, SETTINGS, languageClientOptions } from "./contracts";
 
 void test("client languages and consumed settings match package contributions", () => {
   const manifest = JSON.parse(
@@ -20,6 +20,31 @@ void test("client languages and consumed settings match package contributions", 
     clientOptions.documentSelector.map(({ language }) => language),
     contributions.languages.map((language: { id: string }) => language.id),
   );
+  const jsonFormatter = "vscode.json-language-features";
+  assert.ok(manifest.extensionDependencies?.includes(jsonFormatter));
+
+  for (const [id, extension, icon] of [
+    [LANGUAGE_IDS.witness, ".wit", "./icons/wit.svg"],
+    [LANGUAGE_IDS.arguments, ".args", "./icons/args.svg"],
+  ] as const) {
+    const language = contributions.languages.find(
+      (contribution: { id: string }) => contribution.id === id,
+    );
+    assert.deepEqual(language?.extensions, [extension]);
+    assert.deepEqual(language?.icon, { dark: icon, light: icon });
+    assert.ok(
+      contributions.jsonLanguageParticipants?.some(
+        (participant: { languageId: string }) => participant.languageId === id,
+      ),
+      `Missing JSON participation for ${id}`,
+    );
+    assert.equal(
+      contributions.configurationDefaults?.[`[${id}]`]?.[
+        "editor.defaultFormatter"
+      ],
+      jsonFormatter,
+    );
+  }
 
   const contributedSettings = Object.assign(
     {},

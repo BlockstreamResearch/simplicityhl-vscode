@@ -1,0 +1,6 @@
+{
+  "name": "SimplicityHL Arguments",
+  "scopeName": "source.simplicityhl-arguments",
+  "patterns": [{ "include": "source.wit" }],
+  "fileTypes": ["args"]
+}
