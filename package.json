@@ -15,6 +15,7 @@
     "Programming Languages"
   ],
   "main": "dist/extension.js",
+  "extensionDependencies": ["vscode.json-language-features"],
   "contributes": {
     "languages": [
       {
@@ -48,6 +49,16 @@
         "configuration": "./witness-configuration.json"
       },
       {
+        "id": "simplicityhl-arguments",
+        "aliases": ["SimplicityHL Arguments"],
+        "extensions": [".args"],
+        "icon": {
+          "dark": "./icons/args.svg",
+          "light": "./icons/args.svg"
+        },
+        "configuration": "./witness-configuration.json"
+      },
+      {
         "id": "simplicity",
         "aliases": ["Simplicity"],
         "extensions": [".simpl"],
@@ -70,10 +81,19 @@
         "path": "./syntaxes/witness.tmLanguage.json"
       },
       {
+        "language": "simplicityhl-arguments",
+        "scopeName": "source.simplicityhl-arguments",
+        "path": "./syntaxes/arguments.tmLanguage.json"
+      },
+      {
         "language": "simplicity",
         "scopeName": "source.simplicity",
         "path": "./syntaxes/simplicity.tmLanguage.json"
       }
+    ],
+    "jsonLanguageParticipants": [
+      { "languageId": "simplicityhl-witness" },
+      { "languageId": "simplicityhl-arguments" }
     ],
     "snippets": [
       {
@@ -143,6 +163,12 @@
     "configurationDefaults": {
       "[simplicityhl]": {
         "editor.defaultFormatter": "Blockstream.simplicityhl"
+      },
+      "[simplicityhl-witness]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
+      },
+      "[simplicityhl-arguments]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
       }
     },
     "commands": [
