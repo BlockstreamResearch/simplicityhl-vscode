@@ -3,7 +3,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { SETTINGS, languageClientOptions } from "./contracts";
+import {
+  EDITOR_ONLY_LANGUAGE_IDS,
+  SETTINGS,
+  languageClientOptions,
+} from "./contracts";
 
 void test("client languages and consumed settings match package contributions", () => {
   const manifest = JSON.parse(
@@ -16,9 +20,21 @@ void test("client languages and consumed settings match package contributions", 
     rawHash: false,
   });
 
+  const contributedLanguages: string[] = contributions.languages.map(
+    (language: { id: string }) => language.id,
+  );
+  const editorOnly: readonly string[] = EDITOR_ONLY_LANGUAGE_IDS;
+
+  for (const id of editorOnly) {
+    assert.ok(
+      contributedLanguages.includes(id),
+      `Editor-only language ${id} is not contributed`,
+    );
+  }
+
   assert.deepEqual(
     clientOptions.documentSelector.map(({ language }) => language),
-    contributions.languages.map((language: { id: string }) => language.id),
+    contributedLanguages.filter((id) => !editorOnly.includes(id)),
   );
 
   const contributedSettings = Object.assign(
