@@ -9,6 +9,9 @@ export const LANGUAGE_IDS = {
   witness: "simplicityhl-witness",
 } as const;
 
+/** Languages contributed for highlighting only; the LSP can't parse them yet. */
+export const EDITOR_ONLY_LANGUAGE_IDS = ["simplicity"] as const;
+
 export const COMMAND_IDS = {
   restartServer: "simplicityhl.restartServer",
   compileFile: "simplicityhl.compileFile",
