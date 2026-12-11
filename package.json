@@ -49,8 +49,12 @@
       },
       {
         "id": "simplicity",
-        "aliases": ["Simplicity"],
-        "extensions": [".simpl"],
+        "aliases": [
+          "Simplicity"
+        ],
+        "extensions": [
+          ".simpl"
+        ],
         "icon": {
           "dark": "./icons/simpl.svg",
           "light": "./icons/simpl.svg"
@@ -280,7 +284,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
     "@types/vscode": "1.91.0",
-    "@vscode/vsce": "^3.9.2",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.25.9",
     "eslint": "^10.8.0",
     "globals": "^16.5.0",
