@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Compiler bug
+    url: https://github.com/BlockstreamResearch/SimplicityHL/issues/new/choose
+    about: Wrong errors from `simc` itself, or a problem in the language
+  - name: Language Server Protocol bug
+    url: https://github.com/BlockstreamResearch/simplicityhl-lsp/issues/new/choose
+    about: Report crashes, bad diagnostics, or broken editor integration in simplicityhl-lsp
+  - name: Question
+    url: https://community.simplicity-lang.org/
+    about: Ask on the Simplicity community forum
