@@ -1,6 +1,6 @@
 # Extension installation from source code
 
-Install Node.js 20.19 or later (Node.js 22 LTS is recommended).
+Install Node.js 22.13 or later on the 22.x line, or 24 or later.
 
 ## Local Installation
 

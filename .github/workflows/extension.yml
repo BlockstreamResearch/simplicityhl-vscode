@@ -3,14 +3,64 @@ on:
   push:
     tags:
       - "simplicityhl-vscode-v*"
+
+permissions:
+  contents: read
+
 jobs:
-  Extension:
+  checks:
+    name: CI
+    uses: $/.github/workflows/ci.yml
+
+  verify-tag:
+    name: Verify release tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check signature and branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME")
+          if [ "$(jq -r .object.type <<< "$ref")" != tag ]; then
+            echo "::error::$GITHUB_REF_NAME is not an annotated tag"
+            exit 1
+          fi
+
+          verified=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$(jq -r .object.sha <<< "$ref")" --jq .verification.verified)
+          if [ "$verified" != true ]; then
+            echo "::error::$GITHUB_REF_NAME has no verified signature"
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$GITHUB_SHA is not on master"
+            exit 1
+          fi
+
+  Extension:
+    needs: [checks, verify-tag]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      # Trusted publishing: both registries accept the job's OIDC token instead of a stored token.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          # A cache written by another run could change what gets published.
+          package-manager-cache: false
 
       - run: npm ci
 
@@ -31,14 +81,16 @@ jobs:
           fi
 
       - name: Publish to Open VSX Registry
-        uses: HaaLeo/publish-vscode-extension@v2
+        id: openvsx
+        uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2.2.0
         with:
-          pat: ${{ secrets.OPEN_VSX_TOKEN }}
+          trustedPublishing: true
           skipDuplicate: true
 
       - name: Publish to Visual Studio Marketplace
-        uses: HaaLeo/publish-vscode-extension@v2
+        uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2.2.0
         with:
-          pat: ${{ secrets.VS_MARKETPLACE_TOKEN }}
+          trustedPublishing: true
           registryUrl: https://marketplace.visualstudio.com
+          extensionFile: ${{ steps.openvsx.outputs.vsixPath }}
           skipDuplicate: true

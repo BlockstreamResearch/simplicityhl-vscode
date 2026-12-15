@@ -1,0 +1,72 @@
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches:
+      - master
+
+name: Continuous integration
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  Check:
+    name: Check - tests, lint, format, build
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to a commit, since a tag can be moved to other code.
+      # The comment is the release tag that pointed to that commit.
+      - &checkout
+        name: "Checkout repo"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &setup-node
+        name: "Setup Node"
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - &install
+        name: "Install dependencies"
+        run: npm ci
+      - name: "Run checks"
+        run: npm run check
+
+  Windows:
+    # Finding the server depends on the OS: PATHEXT, `.exe`, `%USERPROFILE%`.
+    name: Test - Windows
+    runs-on: windows-latest
+    steps:
+      - *checkout
+      - *setup-node
+      - *install
+      - name: "Run tests"
+        run: npm test
+
+  Audit:
+    name: Check - npm audit
+    # Release tags reuse this workflow as a publishing gate.
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *setup-node
+      - name: "Check security advisories"
+        run: npm audit
+
+  Conclusion:
+    name: Conclusion
+    if: always()
+    # Audit is left out on purpose: new advisories appear without
+    # any change on our side and should not block unrelated PRs.
+    needs: [Check, Windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Fail if any check did not pass"
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

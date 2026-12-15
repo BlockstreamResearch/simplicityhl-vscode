@@ -1,38 +1,24 @@
-name: Bug Report
-description: File a bug report
-labels: ['bug']
+name: Bug report
+description: Something in the extension doesn't work
+type: Bug
 assignees:
-  - gerau
+  - LesterEvSe
+
 body:
-  - type: markdown
-    attributes:
-      value: Thanks for taking the time to fill out this bug report!
   - type: input
     id: version
     attributes:
-      label: "Extension version"
-      placeholder: "1.2.3"
+      label: Versions
+      description: The extension version, and the output of `simplicityhl-lsp --version`. On 0.10.0 or older, paste the `simplicityhl-lsp` line from `cargo install --list` instead (or "no server")
+      placeholder: "extension 0.5.0, simplicityhl-lsp 0.9.1"
     validations:
       required: true
-  - type: input
-    id: lsp-version
-    attributes:
-      label: "LSP version"
-      description: "If you are using LSP, please specify its version"
-      placeholder: "1.2.3 | None"
-    validations:
-      required: true
+
   - type: textarea
     id: what-happened
     attributes:
       label: What happened?
-      description: A brief description of what happened and what you expected to happen
-    validations:
-      required: true
-  - type: textarea
-    id: reproduction-steps
-    attributes:
-      label: "Minimal reproduction steps"
-      description: "The minimal steps needed to reproduce the bug"
+      description: What you did, what you saw and what you expected. Say your OS if the server isn't found.
+      placeholder: "1. Open `main.simf`\n2. ..."
     validations:
       required: true
