@@ -262,7 +262,7 @@
       }
     ]
   },
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "scripts": {
     "compile": "tsc && node esbuild.mjs --production",
     "check": "npm test && npm run eslint-check && npm run format-check && npm run compile",
