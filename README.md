@@ -8,7 +8,7 @@ SimplicityHL is a high-level language for writing Simplicity smart contracts. Si
 
 ## Features
 
-- Syntax highlighting and snippets for `.simf` and `.wit` files
+- Syntax highlighting and snippets for `.simf`, `.wit` and `.args` files
 - Syntax highlighting, bracket matching, and comment toggling for raw [Simplicity][2] `.simpl` files, with a dedicated file icon (LSP features are not available for `.simpl` yet)
 - Compiler diagnostics, completion, hover, signature help, symbols, references, and go to definition
 - Elements, Bitcoin, and the unstable features turned on in `Simplex.toml`

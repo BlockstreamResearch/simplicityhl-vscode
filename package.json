@@ -48,6 +48,16 @@
         "configuration": "./languages/witness.language-configuration.json"
       },
       {
+        "id": "simplicityhl-arguments",
+        "aliases": ["SimplicityHL Arguments"],
+        "extensions": [".args"],
+        "icon": {
+          "dark": "./icons/wit.svg",
+          "light": "./icons/wit.svg"
+        },
+        "configuration": "./languages/witness.language-configuration.json"
+      },
+      {
         "id": "simplicity",
         "aliases": [
           "Simplicity"
@@ -70,6 +80,11 @@
       },
       {
         "language": "simplicityhl-witness",
+        "scopeName": "source.wit",
+        "path": "./syntaxes/witness.tmLanguage.json"
+      },
+      {
+        "language": "simplicityhl-arguments",
         "scopeName": "source.wit",
         "path": "./syntaxes/witness.tmLanguage.json"
       },
