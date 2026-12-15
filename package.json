@@ -110,6 +110,21 @@
             "default": "",
             "scope": "machine",
             "description": "Path to the simfmt formatter used by the language server. If empty, the server uses the simfmt that `simplex fmt` runs, then any simfmt on PATH."
+          },
+          "simplicityhl.target": {
+            "type": "string",
+            "enum": [
+              "elements",
+              "bitcoin",
+              "core"
+            ],
+            "enumDescriptions": [
+              "Elements and Liquid jets",
+              "Bitcoin jets",
+              "Only the jets both chains have"
+            ],
+            "default": "elements",
+            "description": "Chain a .simf file outside a Simplex project is checked for, the same as `simc --target`. In a Simplex project, `[project] target` in Simplex.toml decides."
           }
         }
       }

@@ -11,7 +11,7 @@ SimplicityHL is a high-level language for writing Simplicity smart contracts. Si
 - Syntax highlighting and snippets for `.simf` and `.wit` files
 - Syntax highlighting, bracket matching, and comment toggling for raw [Simplicity][2] `.simpl` files, with a dedicated file icon (LSP features are not available for `.simpl` yet)
 - Compiler diagnostics, completion, hover, signature help, symbols, references, and go to definition
-- The unstable features turned on in `Simplex.toml`
+- Elements, Bitcoin, and the unstable features turned on in `Simplex.toml`
 - Formatting with [simfmt][5], the formatter behind `simplex fmt`
 
 The extension installs or connects to the [SimplicityHL language server][4], which provides language intelligence:
@@ -30,6 +30,10 @@ The extension installs or connects to the [SimplicityHL language server][4], whi
 The language server formats `.simf` files with the same `simfmt` that `simplex fmt` runs, so editor formatting and `simplex fmt --check` give the same result. Install it with `simplexup`. The extension sets itself as the default formatter for SimplicityHL, so **Format Document** and `editor.formatOnSave` work without extra setup. The nearest `simfmt.toml` applies.
 
 To use a different `simfmt` binary, set `simplicityhl.formatter.path` in your user settings. Formatting requires `simplicityhl-lsp` 0.9.1 or newer.
+
+## Target chain
+
+Files are checked for Elements by default. In a Simplex project, `[project] target` in `Simplex.toml` decides. For a `.simf` file outside a project, set `simplicityhl.target` to `elements`, `bitcoin`, or `core` (only the jets every chain has).
 
 ## Unstable features
 
