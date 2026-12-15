@@ -28,37 +28,14 @@ export const SETTINGS = {
     key: "server.path",
     default: "",
   },
-  imports: {
-    key: "experimentalFeatures.imports",
-    default: false,
-  },
-  enums: {
-    key: "experimentalFeatures.enums",
-    default: false,
-  },
-  rawHash: {
-    key: "experimentalFeatures.rawHash",
-    default: false,
-  },
 } as const;
 
-export interface ExperimentalFeatures {
-  imports: boolean;
-  enums: boolean;
-  rawHash: boolean;
-}
-
-export function languageClientOptions(features: ExperimentalFeatures) {
+export function languageClientOptions() {
   return {
     documentSelector: [
       { scheme: "file", language: LANGUAGE_IDS.source },
       { scheme: "file", language: LANGUAGE_IDS.witness },
     ],
-    initializationOptions: {
-      simplicityhl: {
-        experimentalFeatures: features,
-      },
-    },
     synchronize: {
       configurationSection: CONFIGURATION_SECTION,
     },

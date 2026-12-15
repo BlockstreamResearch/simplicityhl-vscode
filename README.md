@@ -11,7 +11,7 @@ SimplicityHL is a high-level language for writing Simplicity smart contracts. Si
 - Syntax highlighting and snippets for `.simf` and `.wit` files
 - Syntax highlighting, bracket matching, and comment toggling for raw [Simplicity][2] `.simpl` files, with a dedicated file icon (LSP features are not available for `.simpl` yet)
 - Compiler diagnostics, completion, hover, signature help, symbols, references, and go to definition
-- Opt-in imports, enums, and `raw_hash` support in the language server
+- The unstable features turned on in `Simplex.toml`
 - Formatting with [simfmt][5], the formatter behind `simplex fmt`
 
 The extension installs or connects to the [SimplicityHL language server][4], which provides language intelligence:
@@ -31,13 +31,9 @@ The language server formats `.simf` files with the same `simfmt` that `simplex f
 
 To use a different `simfmt` binary, set `simplicityhl.formatter.path` in your user settings. Formatting requires `simplicityhl-lsp` 0.9.1 or newer.
 
-## Experimental features
+## Unstable features
 
-Open Settings and search for `SimplicityHL: Experimental Features`. `Imports`, `Enums`, and `Raw Hash` are independent checkboxes and all are disabled by default.
-
-Import and module syntax requires `simplicityhl.experimentalFeatures.imports`. Enum syntax requires `simplicityhl.experimentalFeatures.enums`. The `raw_hash::<T>(tuple)` builtin requires `simplicityhl.experimentalFeatures.rawHash`. The extension sends these choices to the LSP.
-
-The enum switch requires `simplicityhl-lsp` 0.7.0 or newer. The `raw_hash` builtin requires `simplicityhl-lsp` 0.10.0 or newer.
+Imports, enums, and `raw_hash` follow `[build] unstable_features` in `Simplex.toml`, the same as `simplex build`. Outside a Simplex project, they're off.
 
 ## Building
 

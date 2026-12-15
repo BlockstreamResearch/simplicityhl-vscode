@@ -9,7 +9,6 @@ import {
 } from "./contracts";
 import { LspClient } from "./lsp/client";
 import { findServer } from "./lsp/install";
-import { getExperimentalFeatures } from "./settings";
 
 let client: LspClient | undefined;
 
@@ -41,6 +40,6 @@ function createLanguageClient(serverPath: string): LanguageClient {
     LANGUAGE_CLIENT_ID,
     LANGUAGE_CLIENT_NAME,
     { command: serverPath },
-    languageClientOptions(getExperimentalFeatures()),
+    languageClientOptions(),
   );
 }

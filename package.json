@@ -112,26 +112,6 @@
             "description": "Path to the simfmt formatter used by the language server. If empty, the server uses the simfmt that `simplex fmt` runs, then any simfmt on PATH."
           }
         }
-      },
-      {
-        "title": "SimplicityHL: Experimental Features",
-        "properties": {
-          "simplicityhl.experimentalFeatures.imports": {
-            "type": "boolean",
-            "default": false,
-            "description": "Enable the compiler's experimental import and module syntax in the language server."
-          },
-          "simplicityhl.experimentalFeatures.enums": {
-            "type": "boolean",
-            "default": false,
-            "description": "Enable the compiler's experimental enum declarations, construction, and matching in the language server."
-          },
-          "simplicityhl.experimentalFeatures.rawHash": {
-            "type": "boolean",
-            "default": false,
-            "description": "Enable the compiler's experimental raw_hash builtin for hashing tuples of unsigned integers in the language server."
-          }
-        }
       }
     ],
     "configurationDefaults": {
