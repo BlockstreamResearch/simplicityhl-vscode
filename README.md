@@ -11,7 +11,7 @@ SimplicityHL is a high-level language for writing Simplicity smart contracts. Si
 - Syntax highlighting and snippets for `.simf` and `.wit` files
 - Syntax highlighting, bracket matching, and comment toggling for raw [Simplicity][2] `.simpl` files, with a dedicated file icon (LSP features are not available for `.simpl` yet)
 - Compiler diagnostics, completion, hover, signature help, symbols, references, and go to definition
-- Opt-in imports, enums, and `raw_hash` support in the language server and direct compiler commands
+- Opt-in imports, enums, and `raw_hash` support in the language server
 - Formatting with [simfmt][5], the formatter behind `simplex fmt`
 
 The extension installs or connects to the [SimplicityHL language server][4], which provides language intelligence:
@@ -35,11 +35,28 @@ To use a different `simfmt` binary, set `simplicityhl.formatter.path` in your us
 
 Open Settings and search for `SimplicityHL: Experimental Features`. `Imports`, `Enums`, and `Raw Hash` are independent checkboxes and all are disabled by default.
 
-Import and module syntax requires `simplicityhl.experimentalFeatures.imports`. Enum syntax requires `simplicityhl.experimentalFeatures.enums`. The `raw_hash::<T>(tuple)` builtin requires `simplicityhl.experimentalFeatures.rawHash`. The extension sends these choices to the LSP and adds the matching `-Z` flags to its direct `simc` commands and tasks.
+Import and module syntax requires `simplicityhl.experimentalFeatures.imports`. Enum syntax requires `simplicityhl.experimentalFeatures.enums`. The `raw_hash::<T>(tuple)` builtin requires `simplicityhl.experimentalFeatures.rawHash`. The extension sends these choices to the LSP.
 
-The enum switch requires `simplicityhl-lsp` and `simc` 0.7.0 or newer. The `raw_hash` builtin requires `simplicityhl-lsp` 0.10.0 and `simc` 0.9.0 or newer.
+The enum switch requires `simplicityhl-lsp` 0.7.0 or newer. The `raw_hash` builtin requires `simplicityhl-lsp` 0.10.0 or newer.
 
-The language server owns `Simplex.toml` discovery and imported-file analysis. The extension does not duplicate that resolver. Direct `simc` commands currently add feature flags only; they do not translate Simplex dependencies into `--dep` arguments. Use the project build tooling or invoke `simc` with the required dependency mappings for projects with external imports.
+## Building
+
+The extension doesn't build programs: run `simplex build` or `simc` in the terminal. To build with `Cmd+Shift+B`, add a task:
+
+```json
+// .vscode/tasks.json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "simplex build",
+      "type": "shell",
+      "command": "simplex build",
+      "group": "build"
+    }
+  ]
+}
+```
 
 For local extension development, `simplicityhl.server.path` can point to a locally built `simplicityhl-lsp` binary.
 

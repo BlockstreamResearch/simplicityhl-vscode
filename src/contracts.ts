@@ -2,7 +2,6 @@ export const CONFIGURATION_SECTION = "simplicityhl";
 export const LANGUAGE_CLIENT_ID = "simplicityhlLspClient";
 export const LANGUAGE_CLIENT_NAME = "SimplicityHL LSP";
 export const SERVER_BINARY = "simplicityhl-lsp";
-export const TASK_TYPE = "simplicityhl";
 
 export const LANGUAGE_IDS = {
   source: "simplicityhl",
@@ -14,17 +13,7 @@ export const EDITOR_ONLY_LANGUAGE_IDS = ["simplicity"] as const;
 
 export const COMMAND_IDS = {
   restartServer: "simplicityhl.restartServer",
-  compileFile: "simplicityhl.compileFile",
-  compileFileDebug: "simplicityhl.compileFileDebug",
-  compileWithWitness: "simplicityhl.compileWithWitness",
-  compileJson: "simplicityhl.compileJson",
 } as const;
-
-export const TASK_COMMANDS = [
-  "compile",
-  "compile-debug",
-  "compile-with-witness",
-] as const;
 
 export const SETTINGS = {
   suppressMissingLspWarning: {
@@ -39,14 +28,6 @@ export const SETTINGS = {
     key: "server.path",
     default: "",
   },
-  compilerPath: {
-    key: "compiler.path",
-    default: "",
-  },
-  autoSaveBeforeCompile: {
-    key: "build.autoSaveBeforeCompile",
-    default: true,
-  },
   imports: {
     key: "experimentalFeatures.imports",
     default: false,
@@ -60,8 +41,6 @@ export const SETTINGS = {
     default: false,
   },
 } as const;
-
-export type TaskCommand = (typeof TASK_COMMANDS)[number];
 
 export interface ExperimentalFeatures {
   imports: boolean;

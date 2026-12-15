@@ -105,21 +105,11 @@
             "scope": "machine-overridable",
             "description": "Path to the simplicityhl-lsp executable. If empty, searches PATH and common locations."
           },
-          "simplicityhl.compiler.path": {
-            "type": "string",
-            "default": "",
-            "description": "Path to the simc compiler. If empty, searches PATH and common locations."
-          },
           "simplicityhl.formatter.path": {
             "type": "string",
             "default": "",
             "scope": "machine",
             "description": "Path to the simfmt formatter used by the language server. If empty, the server uses the simfmt that `simplex fmt` runs, then any simfmt on PATH."
-          },
-          "simplicityhl.build.autoSaveBeforeCompile": {
-            "type": "boolean",
-            "default": true,
-            "description": "Automatically save the file before compiling."
           }
         }
       },
@@ -129,17 +119,17 @@
           "simplicityhl.experimentalFeatures.imports": {
             "type": "boolean",
             "default": false,
-            "description": "Enable the compiler's experimental import and module syntax in the language server and direct simc commands."
+            "description": "Enable the compiler's experimental import and module syntax in the language server."
           },
           "simplicityhl.experimentalFeatures.enums": {
             "type": "boolean",
             "default": false,
-            "description": "Enable the compiler's experimental enum declarations, construction, and matching in the language server and direct simc commands."
+            "description": "Enable the compiler's experimental enum declarations, construction, and matching in the language server."
           },
           "simplicityhl.experimentalFeatures.rawHash": {
             "type": "boolean",
             "default": false,
-            "description": "Enable the compiler's experimental raw_hash builtin for hashing tuples of unsigned integers in the language server and direct simc commands."
+            "description": "Enable the compiler's experimental raw_hash builtin for hashing tuples of unsigned integers in the language server."
           }
         }
       }
@@ -154,115 +144,6 @@
         "command": "simplicityhl.restartServer",
         "title": "Restart Server",
         "category": "SimplicityHL"
-      },
-      {
-        "command": "simplicityhl.compileFile",
-        "title": "Compile Current File",
-        "category": "SimplicityHL",
-        "icon": "$(play)"
-      },
-      {
-        "command": "simplicityhl.compileFileDebug",
-        "title": "Compile with Debug Symbols",
-        "category": "SimplicityHL"
-      },
-      {
-        "command": "simplicityhl.compileWithWitness",
-        "title": "Compile with Witness",
-        "category": "SimplicityHL"
-      },
-      {
-        "command": "simplicityhl.compileJson",
-        "title": "Compile to JSON",
-        "category": "SimplicityHL"
-      }
-    ],
-    "menus": {
-      "editor/title": [
-        {
-          "when": "resourceLangId == simplicityhl",
-          "command": "simplicityhl.compileFile",
-          "group": "navigation"
-        }
-      ],
-      "editor/context": [
-        {
-          "when": "resourceLangId == simplicityhl",
-          "command": "simplicityhl.compileFile",
-          "group": "1_modification"
-        },
-        {
-          "when": "resourceLangId == simplicityhl",
-          "command": "simplicityhl.compileWithWitness",
-          "group": "1_modification"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "simplicityhl.compileFile",
-          "when": "resourceLangId == simplicityhl"
-        },
-        {
-          "command": "simplicityhl.compileFileDebug",
-          "when": "resourceLangId == simplicityhl"
-        },
-        {
-          "command": "simplicityhl.compileWithWitness",
-          "when": "resourceLangId == simplicityhl"
-        },
-        {
-          "command": "simplicityhl.compileJson",
-          "when": "resourceLangId == simplicityhl"
-        }
-      ]
-    },
-    "keybindings": [
-      {
-        "command": "simplicityhl.compileFile",
-        "key": "ctrl+shift+b",
-        "mac": "cmd+shift+b",
-        "when": "resourceLangId == simplicityhl"
-      }
-    ],
-    "taskDefinitions": [
-      {
-        "type": "simplicityhl",
-        "required": [
-          "command"
-        ],
-        "properties": {
-          "command": {
-            "type": "string",
-            "enum": [
-              "compile",
-              "compile-debug",
-              "compile-with-witness"
-            ],
-            "description": "The compilation command to run"
-          },
-          "file": {
-            "type": "string",
-            "description": "The SimplicityHL file to compile (defaults to current file)"
-          },
-          "witnessFile": {
-            "type": "string",
-            "description": "The witness file to use (for compile-with-witness)"
-          }
-        }
-      }
-    ],
-    "problemMatchers": [
-      {
-        "name": "simplicityhl",
-        "owner": "simplicityhl",
-        "fileLocation": [
-          "absolute"
-        ],
-        "pattern": {
-          "regexp": "^Error:\\s+(.*)$",
-          "message": 1
-        },
-        "severity": "error"
       }
     ]
   },
