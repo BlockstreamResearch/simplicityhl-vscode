@@ -30,7 +30,7 @@
           "dark": "./icons/simf.svg",
           "light": "./icons/simf.svg"
         },
-        "configuration": "./language-configuration.json"
+        "configuration": "./languages/simplicityhl.language-configuration.json"
       },
       {
         "id": "simplicityhl-witness",
@@ -45,7 +45,7 @@
           "dark": "./icons/wit.svg",
           "light": "./icons/wit.svg"
         },
-        "configuration": "./witness-configuration.json"
+        "configuration": "./languages/witness.language-configuration.json"
       },
       {
         "id": "simplicity",
@@ -55,7 +55,7 @@
           "dark": "./icons/simpl.svg",
           "light": "./icons/simpl.svg"
         },
-        "configuration": "./simplicity-configuration.json"
+        "configuration": "./languages/simplicity.language-configuration.json"
       }
     ],
     "grammars": [
@@ -275,7 +275,16 @@
     "format": "prettier --write .",
     "format-check": "prettier --check ."
   },
-  "icon": "icon.png",
+  "icon": "icons/icon.png",
+  "files": [
+    "dist/extension.js",
+    "CHANGELOG.md",
+    "LICENSE*",
+    "icons",
+    "languages",
+    "snippets",
+    "syntaxes"
+  ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",

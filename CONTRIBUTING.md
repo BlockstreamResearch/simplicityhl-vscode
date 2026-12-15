@@ -1,5 +1,8 @@
 # Contributing Guidelines
 
+Before opening an issue or a pull request, read the [strategy](docs/strategy.md): it says what belongs in
+the extension and what belongs in the language server or the compiler.
+
 ## Issues
 
 If you found a minor bug, are interested in a new feature, or just have any questions,
