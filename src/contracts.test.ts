@@ -14,7 +14,7 @@ void test("client languages and consumed settings match package contributions", 
     fs.readFileSync(path.join(__dirname, "../package.json"), "utf8"),
   );
   const contributions = manifest.contributes;
-  const clientOptions = languageClientOptions();
+  const clientOptions = languageClientOptions({});
 
   const contributedLanguages: string[] = contributions.languages.map(
     (language: { id: string }) => language.id,

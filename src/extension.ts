@@ -1,8 +1,9 @@
-import { ExtensionContext, commands } from "vscode";
+import { ExtensionContext, commands, workspace } from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
 
 import {
   COMMAND_IDS,
+  CONFIGURATION_SECTION,
   LANGUAGE_CLIENT_ID,
   LANGUAGE_CLIENT_NAME,
   languageClientOptions,
@@ -36,10 +37,12 @@ export async function deactivate(): Promise<void> {
 
 /** A language client that runs the server binary at `serverPath` over stdio. */
 function createLanguageClient(serverPath: string): LanguageClient {
+  const settings = workspace.getConfiguration().get(CONFIGURATION_SECTION);
+
   return new LanguageClient(
     LANGUAGE_CLIENT_ID,
     LANGUAGE_CLIENT_NAME,
     { command: serverPath },
-    languageClientOptions(),
+    languageClientOptions(settings),
   );
 }

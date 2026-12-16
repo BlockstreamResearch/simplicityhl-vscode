@@ -30,12 +30,16 @@ export const SETTINGS = {
   },
 } as const;
 
-export function languageClientOptions() {
+export function languageClientOptions(settings: unknown) {
   return {
     documentSelector: [
       { scheme: "file", language: LANGUAGE_IDS.source },
       { scheme: "file", language: LANGUAGE_IDS.witness },
     ],
+    // Read before the first didChangeConfiguration, which comes after didOpen
+    initializationOptions: {
+      simplicityhl: settings,
+    },
     synchronize: {
       configurationSection: CONFIGURATION_SECTION,
     },
