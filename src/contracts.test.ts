@@ -14,7 +14,7 @@ void test("client languages and consumed settings match package contributions", 
     fs.readFileSync(path.join(__dirname, "../package.json"), "utf8"),
   );
   const contributions = manifest.contributes;
-  const clientOptions = languageClientOptions({});
+  const clientOptions = languageClientOptions(() => ({}));
 
   const contributedLanguages: string[] = contributions.languages.map(
     (language: { id: string }) => language.id,
@@ -48,4 +48,16 @@ void test("client languages and consumed settings match package contributions", 
     assert.ok(contribution, `Missing package contribution for ${setting.key}`);
     assert.equal(contribution.default, setting.default);
   }
+});
+
+void test("initialization options read the settings on every start", () => {
+  let target = "elements";
+  const options = languageClientOptions(() => ({ target }));
+  target = "bitcoin";
+
+  const initializationOptions = options.initializationOptions();
+
+  assert.deepEqual(initializationOptions, {
+    simplicityhl: { target: "bitcoin" },
+  });
 });
