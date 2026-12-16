@@ -8,6 +8,7 @@
 - Changed unstable features to come from `Simplex.toml`
 - Removed the experimental feature settings
 - Removed the compile commands, tasks, problem matcher and `simc` settings
+- Added a warning when `simplicityhl-lsp` is older than 0.11.0
 
 ## 0.5.0 - 2026-12-04
 

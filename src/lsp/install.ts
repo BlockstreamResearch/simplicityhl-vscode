@@ -30,9 +30,18 @@ const SYSTEM: InstallTools = { find: findExecutable, spawn: cp.spawn };
 const LEARN_MORE = "Learn more";
 const DONT_SHOW_AGAIN = "Don't show again";
 const RUST_INSTALL_URL = "https://rust-lang.org/tools/install";
+const MINIMUM_SERVER_VERSION = [0, 11, 0];
 
-/** The server binary: the configured path if set, otherwise found with cargo. */
+/** The server binary, with a warning when it's too old. */
 export async function findServer(tools = SYSTEM): Promise<string | null> {
+  const server = await locateServer(tools);
+  if (server) void warnIfOutdated(server, tools);
+
+  return server;
+}
+
+/** The configured path if set, otherwise found with cargo. */
+async function locateServer(tools: InstallTools): Promise<string | null> {
   const configured = workspace
     .getConfiguration(CONFIGURATION_SECTION)
     .get<string>(SETTINGS.serverPath.key, SETTINGS.serverPath.default)
@@ -47,6 +56,50 @@ export async function findServer(tools = SYSTEM): Promise<string | null> {
   }
 
   return resolved;
+}
+
+async function warnIfOutdated(
+  server: string,
+  tools: InstallTools,
+): Promise<void> {
+  if (!(await isOutdated(server, tools))) return;
+
+  const minimum = MINIMUM_SERVER_VERSION.join(".");
+  void window.showWarningMessage(
+    `${server} is older than ${minimum}, so some features won't work. Run: cargo install ${SERVER_BINARY}, or set simplicityhl.server.path to a current one.`,
+  );
+}
+
+/** Whether `server --version` is below the minimum. Releases before 0.11.0 print no version. */
+function isOutdated(server: string, tools: InstallTools): Promise<boolean> {
+  return new Promise((resolve) => {
+    // Without stdin, a release that ignores `--version` starts, reads EOF and exits.
+    const child = tools.spawn(server, ["--version"], {
+      shell: false,
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
+    });
+
+    let stdout = "";
+    child.stdout?.on("data", (data: Buffer) => (stdout += data.toString()));
+
+    child.on("error", () => resolve(false)); // can't run: launching it reports that
+    child.on("close", (_code, signal) => {
+      const version = stdout
+        .match(/(\d+)\.(\d+)\.(\d+)/)
+        ?.slice(1)
+        .map(Number);
+      const old = !version || isBelow(version, MINIMUM_SERVER_VERSION);
+
+      resolve(!signal && old); // killed by the timeout: slow to start, not old
+    });
+  });
+}
+
+function isBelow(version: number[], minimum: number[]): boolean {
+  const differs = version.findIndex((part, i) => part !== minimum[i]);
+
+  return differs !== -1 && version[differs] < minimum[differs];
 }
 
 /**

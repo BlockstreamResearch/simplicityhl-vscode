@@ -6,7 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { beforeEach, test } from "node:test";
 
-import { cancelProgress, resetFake, settings } from "../test/vscode";
+import { cancelProgress, resetFake, settings, warnings } from "../test/vscode";
 import { ensureExecutable, findServer } from "./install";
 
 beforeEach(resetFake);
@@ -15,6 +15,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 /** A child process the test drives by hand, by emitting its events. */
 class FakeChild extends EventEmitter {
+  stdout = new EventEmitter();
   stderr = new EventEmitter();
 
   /** What a real child process does when its abort signal fires. */
@@ -94,7 +95,7 @@ void test("findServer: a configured path that exists is used, without cargo", as
     const t = tools({ cargo: "/bin/cargo" });
 
     assert.equal(await findServer(t), binary);
-    assert.equal(t.spawns.length, 0);
+    assert.deepEqual(t.spawns, [{ command: binary, args: ["--version"] }]);
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true });
   }
@@ -103,4 +104,25 @@ void test("findServer: a configured path that exists is used, without cargo", as
 void test("findServer: a configured path that doesn't exist is an error, not a fallback", async () => {
   settings.set("simplicityhl.server.path", "/no/such/server");
   await assert.rejects(findServer(tools({ "simplicityhl-lsp": "/bin/lsp" })));
+});
+
+void test("findServer: warns only when the server is older than 0.11.0", async () => {
+  const warnsFor = {
+    "": true, // 0.10.0 and older print no version
+    "simplicityhl-lsp 0.10.0\n": true,
+    "simplicityhl-lsp 0.11.0 (abc123 2026-12-14)\n": false,
+    "simplicityhl-lsp 1.2.0\n": false,
+  };
+
+  for (const [output, warns] of Object.entries(warnsFor)) {
+    resetFake();
+    const t = tools({ "simplicityhl-lsp": "/bin/lsp" });
+
+    await findServer(t);
+    t.child().stdout.emit("data", Buffer.from(output));
+    t.child().emit("close", 0);
+    await settle();
+
+    assert.equal(warnings.length === 1, warns, output);
+  }
 });

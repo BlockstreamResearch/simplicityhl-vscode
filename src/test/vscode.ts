@@ -15,11 +15,15 @@ nodeModule._resolveFilename = function (this: unknown, request, ...rest) {
 /** Settings by full key, e.g. "simplicityhl.server.path". */
 export const settings = new Map<string, unknown>();
 
+/** Every warning shown. */
+export const warnings: string[] = [];
+
 let cancelListeners: (() => void)[] = [];
 let cancelled = false;
 
 export function resetFake(): void {
   settings.clear();
+  warnings.length = 0;
   cancelListeners = [];
   cancelled = false;
 }
@@ -48,7 +52,10 @@ export const ProgressLocation = { Notification: 15 };
 export const window = {
   showInformationMessage: silently,
   showErrorMessage: silently,
-  showWarningMessage: silently,
+  showWarningMessage: (message: string) => {
+    warnings.push(message);
+    return silently();
+  },
   createStatusBarItem: () => ({
     show: () => undefined,
     dispose: () => undefined,
