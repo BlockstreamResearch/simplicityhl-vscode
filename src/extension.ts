@@ -26,6 +26,9 @@ export function activate(context: ExtensionContext): void {
     commands.registerCommand(COMMAND_IDS.restartServer, () =>
       lspClient.restart(),
     ),
+    commands.registerCommand(COMMAND_IDS.installServer, () =>
+      lspClient.restart(true),
+    ),
   );
 }
 

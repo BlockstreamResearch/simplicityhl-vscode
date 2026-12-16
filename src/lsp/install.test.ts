@@ -6,8 +6,15 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { beforeEach, test } from "node:test";
 
-import { cancelProgress, resetFake, settings, warnings } from "../test/vscode";
-import { ensureExecutable, findServer } from "./install";
+import {
+  cancelProgress,
+  choices,
+  executed,
+  resetFake,
+  settings,
+  warnings,
+} from "../test/vscode";
+import { findServer } from "./install";
 
 beforeEach(resetFake);
 
@@ -48,36 +55,32 @@ function tools(installed: Record<string, string>) {
   };
 }
 
-void test("ensureExecutable: without cargo, an installed server is used as is", async () => {
-  assert.equal(
-    await ensureExecutable("srv", tools({ srv: "/bin/srv" })),
-    "/bin/srv",
-  );
-});
+void test("findServer: Install restarts the server to run cargo install, then doesn't prompt", async () => {
+  choices.push("Install");
+  const t = tools({ cargo: "/bin/cargo" });
+  await findServer(false, t);
+  await settle();
 
-void test("ensureExecutable: with autoupdate off, cargo isn't run", async () => {
-  settings.set("simplicityhl.disableAutoupdate", true);
-  const t = tools({ cargo: "/bin/cargo", srv: "/bin/srv" });
-
-  assert.equal(await ensureExecutable("srv", t), "/bin/srv");
-  assert.equal(t.spawns.length, 0);
-});
-
-void test("ensureExecutable: with cargo, the server is updated", async () => {
-  const t = tools({ cargo: "/bin/cargo", srv: "/bin/srv" });
-  const result = ensureExecutable("srv", t);
+  const restarted = findServer(true, t);
   await settle();
   t.child().emit("close", 0);
+  await restarted;
 
-  assert.equal(await result, "/bin/srv");
+  assert.deepEqual(executed, ["simplicityhl.installServer"]);
   assert.deepEqual(t.spawns, [
-    { command: "/bin/cargo", args: ["install", "--color", "never", "srv"] },
+    {
+      command: "/bin/cargo",
+      args: ["install", "--color", "never", "simplicityhl-lsp"],
+    },
   ]);
+
+  // The fake cargo installs nothing, yet Install isn't offered again.
+  assert.equal(warnings.length, 1);
 });
 
-void test("ensureExecutable: Cancel stops cargo", async () => {
+void test("findServer: Cancel stops cargo install", async () => {
   const t = tools({ cargo: "/bin/cargo" });
-  const result = ensureExecutable("srv", t);
+  const result = findServer(true, t);
   await settle();
   cancelProgress();
 
@@ -94,7 +97,7 @@ void test("findServer: a configured path that exists is used, without cargo", as
     settings.set("simplicityhl.server.path", binary);
     const t = tools({ cargo: "/bin/cargo" });
 
-    assert.equal(await findServer(t), binary);
+    assert.equal(await findServer(false, t), binary);
     assert.deepEqual(t.spawns, [{ command: binary, args: ["--version"] }]);
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true });
@@ -103,7 +106,9 @@ void test("findServer: a configured path that exists is used, without cargo", as
 
 void test("findServer: a configured path that doesn't exist is an error, not a fallback", async () => {
   settings.set("simplicityhl.server.path", "/no/such/server");
-  await assert.rejects(findServer(tools({ "simplicityhl-lsp": "/bin/lsp" })));
+  await assert.rejects(
+    findServer(false, tools({ "simplicityhl-lsp": "/bin/lsp" })),
+  );
 });
 
 void test("findServer: warns only when the server is older than 0.11.0", async () => {
@@ -118,11 +123,23 @@ void test("findServer: warns only when the server is older than 0.11.0", async (
     resetFake();
     const t = tools({ "simplicityhl-lsp": "/bin/lsp" });
 
-    await findServer(t);
+    await findServer(false, t);
     t.child().stdout.emit("data", Buffer.from(output));
     t.child().emit("close", 0);
     await settle();
 
     assert.equal(warnings.length === 1, warns, output);
   }
+});
+
+void test("findServer: a version from an older lookup is ignored", async () => {
+  const t = tools({ "simplicityhl-lsp": "/bin/lsp" });
+  await findServer(false, t);
+  const old = t.child();
+  await findServer(false, t);
+
+  old.emit("close", 0); // no version, so outdated
+  await settle();
+
+  assert.equal(warnings.length, 0);
 });

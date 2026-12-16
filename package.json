@@ -94,11 +94,6 @@
             "default": false,
             "description": "Do not show missing LSP executable warning."
           },
-          "simplicityhl.disableAutoupdate": {
-            "type": "boolean",
-            "default": false,
-            "description": "Do not autoupdate LSP server."
-          },
           "simplicityhl.server.path": {
             "type": "string",
             "default": "",

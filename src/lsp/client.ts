@@ -8,8 +8,8 @@ const SERVER_PATH_SETTING = `${CONFIGURATION_SECTION}.${SETTINGS.serverPath.key}
 
 /** How LspClient reaches the outside world; tests pass fakes. */
 export interface LspClientDeps {
-  /** The server binary to run, or null if there is none. Throws if the configured path is wrong. */
-  findServer(): Promise<string | null>;
+  /** The server binary to run, installed first if `install`, or null if none. Throws if the configured path is wrong. */
+  findServer(install: boolean): Promise<string | null>;
   createClient(serverPath: string): LanguageClient;
 }
 
@@ -36,8 +36,9 @@ export class LspClient {
     return this.enqueue((generation) => this.startNow(generation));
   }
 
-  restart(): Promise<void> {
-    return this.enqueue((generation) => this.restartNow(generation));
+  /** With `install`, the server is installed before it starts again. */
+  restart(install = false): Promise<void> {
+    return this.enqueue((generation) => this.restartNow(generation, install));
   }
 
   async shutdown(): Promise<void> {
@@ -62,20 +63,23 @@ export class LspClient {
     return generation !== this.generation;
   }
 
-  private async startNow(generation: number): Promise<void> {
+  private async startNow(generation: number, install = false): Promise<void> {
     if (this.isStale(generation) || this.client) return;
     this.statusBar.update("starting");
     this.statusBar.show();
 
-    const serverPath = await this.serverToLaunch(generation);
+    const serverPath = await this.serverToLaunch(generation, install);
     if (serverPath) await this.launch(serverPath, generation);
   }
 
   /** The server binary, or null if there is none or a newer call took over. */
-  private async serverToLaunch(generation: number): Promise<string | null> {
+  private async serverToLaunch(
+    generation: number,
+    install: boolean,
+  ): Promise<string | null> {
     let serverPath: string | null;
     try {
-      serverPath = await this.deps.findServer();
+      serverPath = await this.deps.findServer(install);
     } catch (error) {
       this.statusBar.update("error");
 
@@ -132,22 +136,19 @@ export class LspClient {
     }
   }
 
-  private async restartNow(generation: number): Promise<void> {
+  private async restartNow(
+    generation: number,
+    install: boolean,
+  ): Promise<void> {
     if (this.isStale(generation)) return;
-    if (!this.client) return this.startNow(generation);
+    if (!this.client) return this.startNow(generation, install);
 
     try {
       this.statusBar.update("starting");
       await this.stopNow();
 
       if (this.isStale(generation)) return;
-      await this.startNow(generation);
-
-      if (!this.isStale(generation) && this.client) {
-        void window.showInformationMessage(
-          "SimplicityHL Language Server restarted successfully!",
-        );
-      }
+      await this.startNow(generation, install);
     } catch (error) {
       if (this.isStale(generation)) return;
 

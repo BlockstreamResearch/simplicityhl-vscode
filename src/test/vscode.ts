@@ -18,12 +18,20 @@ export const settings = new Map<string, unknown>();
 /** Every warning shown. */
 export const warnings: string[] = [];
 
+/** The buttons the user picks, in order; none means the warning is closed. */
+export const choices: string[] = [];
+
+/** Every command run. */
+export const executed: string[] = [];
+
 let cancelListeners: (() => void)[] = [];
 let cancelled = false;
 
 export function resetFake(): void {
   settings.clear();
   warnings.length = 0;
+  choices.length = 0;
+  executed.length = 0;
   cancelListeners = [];
   cancelled = false;
 }
@@ -54,7 +62,7 @@ export const window = {
   showErrorMessage: silently,
   showWarningMessage: (message: string) => {
     warnings.push(message);
-    return silently();
+    return Promise.resolve(choices.shift());
   },
   createStatusBarItem: () => ({
     show: () => undefined,
@@ -87,4 +95,11 @@ export const workspace = {
       (settings.get(`${section}.${key}`) as T | undefined) ?? defaultValue,
   }),
   onDidChangeConfiguration: () => disposable,
+};
+
+export const commands = {
+  executeCommand: (command: string) => {
+    executed.push(command);
+    return silently();
+  },
 };
