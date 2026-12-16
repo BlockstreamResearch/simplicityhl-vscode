@@ -37,7 +37,7 @@ Files are checked for Elements by default. In a Simplex project, `[project] targ
 
 ## Unstable features
 
-Imports, enums, and `raw_hash` follow `[build] unstable_features` in `Simplex.toml`, the same as `simplex build`. Outside a Simplex project, they're all on.
+Imports, enums, and `raw_hash` follow `[build] unstable_features` in `Simplex.toml`, the same as `simplex build`. Outside a Simplex project, they're all on for editor checks (`simc` still needs `-Z`, like `simc -Z enums main.simf`).
 
 The target and unstable features need `simplicityhl-lsp` 0.11.0 or newer.
 
