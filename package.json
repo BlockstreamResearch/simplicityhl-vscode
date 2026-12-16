@@ -2,7 +2,7 @@
   "name": "simplicityhl",
   "displayName": "SimplicityHL Language Support",
   "description": "Syntax highlighting and autocompletion for SimplicityHL language",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publisher": "Blockstream",
   "repository": {
     "type": "git",
@@ -93,11 +93,6 @@
             "type": "boolean",
             "default": false,
             "description": "Do not show missing LSP executable warning."
-          },
-          "simplicityhl.disableAutoupdate": {
-            "type": "boolean",
-            "default": false,
-            "description": "Do not autoupdate LSP server."
           },
           "simplicityhl.server.path": {
             "type": "string",

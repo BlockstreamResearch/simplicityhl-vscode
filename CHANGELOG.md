@@ -2,12 +2,17 @@
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-16
+
 - Added Simplicity highlighting support
 - Removed unnecessary C preprocessor highlighting
 - Added Bitcoin and Core support, with the `simplicityhl.target` setting
 - Changed unstable features to come from `Simplex.toml`
 - Removed the experimental feature settings
 - Removed the compile commands, tasks, problem matcher and `simc` settings
+- Added a warning with an Update button when `simplicityhl-lsp` is older than 0.11.0
+- Changed `simplicityhl-lsp` to be installed or updated only when you click Install or Update
+- Removed the `simplicityhl.disableAutoupdate` setting
 
 ## 0.5.0 - 2026-12-04
 

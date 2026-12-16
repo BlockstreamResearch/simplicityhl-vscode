@@ -14,7 +14,7 @@ SimplicityHL is a high-level language for writing Simplicity smart contracts. Si
 - Elements, Bitcoin, and the unstable features turned on in `Simplex.toml`
 - Formatting with [simfmt][5], the formatter behind `simplex fmt`
 
-The extension installs or connects to the [SimplicityHL language server][4], which provides language intelligence:
+The extension runs the [SimplicityHL language server][4]: install it with `cargo install simplicityhl-lsp`, or click **Install** when the extension asks. It provides language intelligence:
 
 - Error diagnostics
 ![diagnostics][6]

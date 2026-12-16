@@ -13,15 +13,13 @@ export const EDITOR_ONLY_LANGUAGE_IDS = ["simplicity"] as const;
 
 export const COMMAND_IDS = {
   restartServer: "simplicityhl.restartServer",
+  /** Not contributed in package.json: only the Install and Update buttons run it. */
+  installServer: "simplicityhl.installServer",
 } as const;
 
 export const SETTINGS = {
   suppressMissingLspWarning: {
     key: "suppressMissingLspWarning",
-    default: false,
-  },
-  disableAutoupdate: {
-    key: "disableAutoupdate",
     default: false,
   },
   serverPath: {
