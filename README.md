@@ -33,11 +33,13 @@ To use a different `simfmt` binary, set `simplicityhl.formatter.path` in your us
 
 ## Target chain
 
-Files are checked for Elements by default. In a Simplex project, `[project] target` in `Simplex.toml` decides. For a `.simf` file outside a project, set `simplicityhl.target` to `elements`, `bitcoin`, or `core` (only the jets every chain has).
+Files are checked for Elements by default. In a Simplex project, `[project] target` in `Simplex.toml` decides. For a `.simf` file outside a project, set `simplicityhl.target` to `elements`, `bitcoin`, or `core` (Core jets only, without transaction introspection).
 
 ## Unstable features
 
-Imports, enums, and `raw_hash` follow `[build] unstable_features` in `Simplex.toml`, the same as `simplex build`. Outside a Simplex project, they're off.
+Imports, enums, and `raw_hash` follow `[build] unstable_features` in `Simplex.toml`, the same as `simplex build`. Outside a Simplex project, they're all on.
+
+The target and unstable features need `simplicityhl-lsp` 0.11.0 or newer.
 
 ## Building
 

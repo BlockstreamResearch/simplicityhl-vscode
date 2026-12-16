@@ -121,7 +121,7 @@
             "enumDescriptions": [
               "Elements and Liquid jets",
               "Bitcoin jets",
-              "Only the jets both chains have"
+              "Core jets only, without transaction introspection"
             ],
             "default": "elements",
             "description": "Chain a .simf file outside a Simplex project is checked for, the same as `simc --target`. In a Simplex project, `[project] target` in Simplex.toml decides."
