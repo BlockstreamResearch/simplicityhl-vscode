@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-16
+
 - Added Simplicity highlighting support
 - Removed unnecessary C preprocessor highlighting
 - Added Bitcoin and Core support, with the `simplicityhl.target` setting
