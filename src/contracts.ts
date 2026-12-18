@@ -6,6 +6,7 @@ export const SERVER_BINARY = "simplicityhl-lsp";
 export const LANGUAGE_IDS = {
   source: "simplicityhl",
   witness: "simplicityhl-witness",
+  arguments: "simplicityhl-arguments",
 } as const;
 
 /** Languages contributed for highlighting only; the LSP can't parse them yet. */
@@ -33,6 +34,7 @@ export function languageClientOptions(settings: () => unknown) {
     documentSelector: [
       { scheme: "file", language: LANGUAGE_IDS.source },
       { scheme: "file", language: LANGUAGE_IDS.witness },
+      { scheme: "file", language: LANGUAGE_IDS.arguments },
     ],
     // Read on every start, also the client's own restarts, before didChangeConfiguration
     initializationOptions: () => ({ simplicityhl: settings() }),
